@@ -1,5 +1,7 @@
 # CampusFest Growth Center — Challenge A (Attendee Growth)
 
+**Author:** Cheripelly Karthik · [Portfolio](https://cheripelly-karthik-portfolio-22.vercel.app) · [Live demo](https://campusfest-growth-center-gray.vercel.app) · Strategy slides: [`docs/Growth_Strategy_Cheripelly_Karthik.pdf`](docs/Growth_Strategy_Cheripelly_Karthik.pdf)
+
 A working command center for the festival team:
 - **Overview:** the whole funnel and target vs actual.
 - **Campaigns:** a scorecard per campaign, with editing.

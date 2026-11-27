@@ -60,7 +60,7 @@ export default function Home() {
             {d.storageMode === "supabase" ? "Saved to cloud database" : "Saved locally"}</div>
           <button className="flex items-center gap-2 text-[#94a3b8] hover:text-white" onClick={async () => { if (confirm("Reset all data and tasks to the original dataset?")) { await mutate({ action: "reset" }); refresh(); } }}>
             <RotateCcw size={14} />Reset to original data</button>
-          <div className="text-[10px] text-[#64748b] leading-relaxed">Challenge A · Attendee growth<br />Data: CampusFest 2025 (fictional)</div>
+          <div className="text-[10px] text-[#64748b] leading-relaxed">Built by <a href="https://cheripelly-karthik-portfolio-22.vercel.app" target="_blank" rel="noopener noreferrer" className="text-[#a5b4fc] hover:underline">Cheripelly Karthik ↗</a><br />Challenge A · Attendee growth<br />Data: CampusFest 2025 (fictional)</div>
         </div>
       </aside>
 
