@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area, Legend, CartesianGrid } from "recharts";
 import {
   LayoutDashboard, Megaphone, Scale, ListChecks, Database, RotateCcw, Sparkles, Users, UserPlus, Ticket,
-  Wallet, IndianRupee, TrendingUp, TrendingDown, ArrowUpRight, Plus, Trash2, Pencil, Cloud, HardDrive, X,
+  Wallet, IndianRupee, TrendingUp, TrendingDown, ArrowUpRight, Plus, Trash2, Pencil, Cloud, HardDrive, X, Sun, Moon,
 } from "lucide-react";
 import Chat from "./Chat";
 import { mutate } from "@/lib/client";
@@ -41,13 +41,13 @@ export default function Home() {
   return (
     <div className="flex h-screen overflow-hidden">
       {/* Sidebar */}
-      <aside className="w-60 shrink-0 bg-slate-900 text-slate-300 flex flex-col">
+      <aside className="w-60 shrink-0 bg-[#0b1120] text-[#cbd5e1] dark:bg-[#070b16] flex flex-col">
         <div className="px-5 py-5 flex items-center gap-3 border-b border-white/5">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 grid place-items-center text-white shadow-lg shadow-indigo-500/30"><Ticket size={18} /></div>
-          <div><div className="text-white font-semibold leading-tight">CampusFest</div><div className="text-[11px] text-slate-400">Growth Center</div></div>
+          <div><div className="text-white font-semibold leading-tight">CampusFest</div><div className="text-[11px] text-[#94a3b8]">Growth Center</div></div>
         </div>
         <nav className="p-3 space-y-1 flex-1">
-          <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Workspace</div>
+          <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-wider text-[#64748b] font-semibold">Workspace</div>
           {NAV.map(({ id, icon: Icon }) => (
             <button key={id} onClick={() => setTab(id)}
               className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition ${tab === id ? "bg-white/10 text-white font-medium" : "hover:bg-white/5 hover:text-white"}`}>
@@ -56,19 +56,19 @@ export default function Home() {
             </button>))}
         </nav>
         <div className="p-4 border-t border-white/5 space-y-3 text-xs">
-          <div className="flex items-center gap-2 text-slate-400">{d.storageMode === "supabase" ? <Cloud size={14} className="text-emerald-400" /> : <HardDrive size={14} />}
+          <div className="flex items-center gap-2 text-[#94a3b8]">{d.storageMode === "supabase" ? <Cloud size={14} className="text-emerald-400" /> : <HardDrive size={14} />}
             {d.storageMode === "supabase" ? "Saved to cloud database" : "Saved locally"}</div>
-          <button className="flex items-center gap-2 text-slate-400 hover:text-white" onClick={async () => { if (confirm("Reset all data and tasks to the original dataset?")) { await mutate({ action: "reset" }); refresh(); } }}>
+          <button className="flex items-center gap-2 text-[#94a3b8] hover:text-white" onClick={async () => { if (confirm("Reset all data and tasks to the original dataset?")) { await mutate({ action: "reset" }); refresh(); } }}>
             <RotateCcw size={14} />Reset to original data</button>
-          <div className="text-[10px] text-slate-500 leading-relaxed">Challenge A · Attendee growth<br />Data: CampusFest 2025 (fictional)</div>
+          <div className="text-[10px] text-[#64748b] leading-relaxed">Challenge A · Attendee growth<br />Data: CampusFest 2025 (fictional)</div>
         </div>
       </aside>
 
       {/* Main */}
       <main className="flex-1 overflow-y-auto">
-        <header className="sticky top-0 z-10 bg-[#f6f7fb]/85 backdrop-blur border-b border-slate-200/70 px-8 py-4 flex items-center">
+        <header className="sticky top-0 z-10 topbar backdrop-blur border-b border-slate-200/70 px-8 py-4 flex items-center">
           <div><h1 className="text-xl font-semibold tracking-tight">{page.id}</h1><p className="text-sm text-slate-500">{page.sub}</p></div>
-          {!chatOpen && <button className="btn btn-primary ml-auto" onClick={() => setChatOpen(true)}><Sparkles size={15} />Ask AI Analyst</button>}
+          <div className="ml-auto flex items-center gap-2"><ThemeToggle />{!chatOpen && <button className="btn btn-primary" onClick={() => setChatOpen(true)}><Sparkles size={15} />Ask AI Analyst</button>}</div>
         </header>
         <div className="px-8 py-6 space-y-6 max-w-[1400px]">
           {tab === "Overview" && <Overview d={d} />}
@@ -84,6 +84,15 @@ export default function Home() {
 }
 
 /* ---------- building blocks ---------- */
+function ThemeToggle() {
+  const [dark, setDark] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- read theme set by the pre-paint script
+  useEffect(() => { setDark(document.documentElement.classList.contains("dark")); }, []);
+  const flip = () => { const next = !dark; setDark(next); document.documentElement.classList.toggle("dark", next); localStorage.setItem("theme", next ? "dark" : "light"); };
+  return <button onClick={flip} title={dark ? "Switch to light mode" : "Switch to dark mode"} className="btn btn-ghost px-2.5">
+    {dark ? <Sun size={16} /> : <Moon size={16} />}<span className="hidden md:inline">{dark ? "Light" : "Dark"}</span></button>;
+}
+
 function Card({ title, sub, action, children, className = "", pad = true }: { title?: string; sub?: string; action?: React.ReactNode; children: React.ReactNode; className?: string; pad?: boolean }) {
   return <section className={`bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,.04)] ${className}`}>
     {title && <div className="flex items-start justify-between px-5 pt-4 pb-3"><div><h2 className="font-semibold text-[15px]">{title}</h2>{sub && <p className="text-xs text-slate-500 mt-0.5">{sub}</p>}</div>{action}</div>}
@@ -150,12 +159,12 @@ function Overview({ d }: { d: Data }) {
         <ResponsiveContainer width="100%" height={290}><AreaChart data={d.trendAll} margin={{ left: -15, right: 5 }}>
           <defs>{[["p", C.indigo], ["r", C.emerald]].map(([id, c]) => <linearGradient key={id} id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={c} stopOpacity={0.25} /><stop offset="100%" stopColor={c} stopOpacity={0} /></linearGradient>)}</defs>
           <CartesianGrid stroke="#f1f5f9" vertical={false} /><XAxis dataKey="week" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(w) => new Date(w).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} /><YAxis fontSize={11} tickLine={false} axisLine={false} /><Tooltip {...tip} /><Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-          <Area dataKey="people" stroke={C.indigo} fill="url(#p)" strokeWidth={2} name="New people" /><Area dataKey="registrations" stroke={C.emerald} fill="url(#r)" strokeWidth={2} name="Registrations" /></AreaChart></ResponsiveContainer>
+          <Area isAnimationActive={false} dataKey="people" stroke={C.indigo} fill="url(#p)" strokeWidth={2} name="New people" /><Area isAnimationActive={false} dataKey="registrations" stroke={C.emerald} fill="url(#r)" strokeWidth={2} name="Registrations" /></AreaChart></ResponsiveContainer>
       </Card>
     </div>
     <Card title="Attendees vs cost, by campaign" sub="Tall indigo + short amber = efficient. Short indigo + tall amber = expensive.">
-      <ResponsiveContainer width="100%" height={260}><BarChart data={d.campaigns} barGap={4} margin={{ left: -10 }}><CartesianGrid stroke="#f1f5f9" vertical={false} /><XAxis dataKey="campaign_name" fontSize={11} tickLine={false} axisLine={false} /><YAxis yAxisId="a" fontSize={11} tickLine={false} axisLine={false} /><YAxis yAxisId="b" orientation="right" fontSize={11} tickLine={false} axisLine={false} /><Tooltip {...tip} cursor={{ fill: "#f8fafc" }} /><Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-        <Bar yAxisId="a" dataKey="attendees" fill={C.indigo} name="Attendees" radius={[6, 6, 0, 0]} maxBarSize={36} /><Bar yAxisId="b" dataKey="cost_per_attendee" fill={C.amber} name="₹ per attendee" radius={[6, 6, 0, 0]} maxBarSize={36} /></BarChart></ResponsiveContainer>
+      <ResponsiveContainer width="100%" height={260}><BarChart data={d.campaigns} barGap={4} margin={{ left: -10 }}><CartesianGrid stroke="#f1f5f9" vertical={false} /><XAxis dataKey="campaign_name" fontSize={10.5} tickLine={false} axisLine={false} interval={0} /><YAxis yAxisId="a" fontSize={11} tickLine={false} axisLine={false} /><YAxis yAxisId="b" orientation="right" fontSize={11} tickLine={false} axisLine={false} /><Tooltip {...tip} cursor={{ fill: "#f8fafc" }} /><Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+        <Bar isAnimationActive={false} yAxisId="a" dataKey="attendees" fill={C.indigo} name="Attendees" radius={[6, 6, 0, 0]} maxBarSize={36} /><Bar isAnimationActive={false} yAxisId="b" dataKey="cost_per_attendee" fill={C.amber} name="₹ per attendee" radius={[6, 6, 0, 0]} maxBarSize={36} /></BarChart></ResponsiveContainer>
     </Card>
     <Card title="Activity log" sub="Every saved change">
       <ul className="divide-y divide-slate-100 text-[13px]">{d.changelog.length ? d.changelog.slice(0, 8).map((c: any, i: number) => <li key={i} className="py-2 flex justify-between gap-4"><span className="text-slate-700">{c.what}</span><span className="text-slate-400 text-xs whitespace-nowrap">{new Date(c.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span></li>) : <li className="py-2 text-slate-400">No edits yet — showing the original dataset.</li>}</ul>
@@ -196,7 +205,7 @@ function Campaigns({ d, campaign, setCampaign, refresh }: { d: Data; campaign: s
           <p className="text-sm text-slate-700">{c.verdict_reason}</p>
           <p className="text-sm text-slate-500 mt-1"><span className="font-medium text-slate-700">Weakest step:</span> {c.bottleneck}</p>
           <ResponsiveContainer width="100%" height={200}><AreaChart data={d.trend} margin={{ left: -15, top: 15 }}><CartesianGrid stroke="#f1f5f9" vertical={false} /><XAxis dataKey="week" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(w) => new Date(w).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} /><YAxis fontSize={11} tickLine={false} axisLine={false} /><Tooltip {...tip} /><Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-            <Area dataKey="people" stroke={C.indigo} fill={C.indigo} fillOpacity={0.1} strokeWidth={2} name="New people" /><Area dataKey="registrations" stroke={C.emerald} fill={C.emerald} fillOpacity={0.1} strokeWidth={2} name="Registrations" /></AreaChart></ResponsiveContainer>
+            <Area isAnimationActive={false} dataKey="people" stroke={C.indigo} fill={C.indigo} fillOpacity={0.1} strokeWidth={2} name="New people" /><Area isAnimationActive={false} dataKey="registrations" stroke={C.emerald} fill={C.emerald} fillOpacity={0.1} strokeWidth={2} name="Registrations" /></AreaChart></ResponsiveContainer>
         </Card>
       </div>); })()}
   </>;

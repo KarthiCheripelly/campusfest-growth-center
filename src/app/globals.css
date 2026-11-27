@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --font-sans: var(--font-geist-sans);
@@ -65,3 +66,46 @@ body {
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* ================= DARK MODE =================
+   Toggled by the "dark" class on <html>. Instead of adding dark: variants everywhere,
+   the neutral (slate) scale is inverted and colour tints become translucent. */
+.dark {
+  color-scheme: dark;
+  --color-slate-50: #151e2e; --color-slate-100: #1b2537; --color-slate-200: #263247; --color-slate-300: #34425a;
+  --color-slate-400: #7d8ba2; --color-slate-500: #95a3b8; --color-slate-600: #b3bfcf; --color-slate-700: #cbd5e1;
+  --color-slate-800: #e2e8f0; --color-slate-900: #f1f5f9;
+}
+.dark { --tint-a: 14%; --tint-b: 20%; --tint-c: 34%; }
+.dark { --color-emerald-50: color-mix(in oklab, #10b981 var(--tint-a), transparent); --color-emerald-200: color-mix(in oklab, #10b981 var(--tint-c), transparent); --color-emerald-700: #6ee7b7; --color-emerald-800: #a7f3d0; }
+.dark { --color-amber-50: color-mix(in oklab, #f59e0b var(--tint-a), transparent); --color-amber-200: color-mix(in oklab, #f59e0b var(--tint-c), transparent); --color-amber-700: #fcd34d; --color-amber-800: #fde68a; --color-amber-900: #fef3c7; }
+.dark { --color-rose-50: color-mix(in oklab, #f43f5e var(--tint-a), transparent); --color-rose-200: color-mix(in oklab, #f43f5e var(--tint-c), transparent); --color-rose-300: #9f1239; --color-rose-700: #fda4af; --color-rose-800: #fecdd3; }
+.dark { --color-sky-50: color-mix(in oklab, #0ea5e9 var(--tint-a), transparent); --color-sky-700: #7dd3fc; }
+.dark { --color-indigo-50: color-mix(in oklab, #6366f1 var(--tint-a), transparent); --color-indigo-100: color-mix(in oklab, #6366f1 var(--tint-b), transparent); --color-indigo-200: color-mix(in oklab, #6366f1 var(--tint-c), transparent); --color-indigo-900: #c7d2fe; }
+.dark { --color-violet-50: color-mix(in oklab, #8b5cf6 var(--tint-a), transparent); --color-violet-200: color-mix(in oklab, #8b5cf6 var(--tint-c), transparent); --color-violet-700: #c4b5fd; }
+
+.dark body { background: #0b1120; color: #e2e8f0; }
+.dark .bg-white { background-color: #111a2b; }
+.dark .topbar { background: rgba(11, 17, 32, .85); }
+.dark .input { background: #0f1829; border-color: #263247; color: #e2e8f0; }
+.dark .btn-ghost { background: #111a2b; border-color: #263247; color: #cbd5e1; }
+.dark .btn-ghost:hover { background: #1b2537; }
+.dark .link { color: #a5b4fc; }
+.dark .table thead th { background: #151e2e; color: #95a3b8; border-color: #263247; }
+.dark .table tbody td { border-color: #1b2537; }
+.dark .table tbody tr:hover td { background: #141d2f; }
+.dark .table tfoot td { background: #151e2e; }
+.dark .md { color: #e2e8f0; }
+.dark .md h1, .dark .md h2, .dark .md h3, .dark .md h4 { color: #c7d2fe; }
+.dark .md strong { color: #fff; }
+.dark .md code { background: rgba(99, 102, 241, .18); color: #c7d2fe; }
+.dark .md .tbl { background: #0f1829; border-color: #263247; }
+.dark .md th { background: #151e2e; color: #95a3b8; border-color: #263247; }
+.dark .md td { border-color: #1b2537; }
+.dark .md blockquote { border-color: #4f46e5; color: #95a3b8; }
+.dark .recharts-cartesian-grid line { stroke: #1e293b; }
+.dark .recharts-text { fill: #7d8ba2; }
+.dark .recharts-default-tooltip { background: #111a2b !important; border-color: #263247 !important; color: #e2e8f0; }
+.dark .recharts-tooltip-cursor { fill: #151e2e; }
+.dark ::-webkit-scrollbar-thumb { background: #263247; }
+.topbar { background: rgba(246, 247, 251, .85); }

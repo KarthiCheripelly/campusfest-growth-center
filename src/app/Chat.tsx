@@ -71,7 +71,7 @@ export default function Chat({ onDataChanged, campaigns, onClose }: { onDataChan
         <button title="Close" className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600" onClick={onClose}><X size={17} /></button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5 bg-gradient-to-b from-white to-slate-50/60">
+      <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
         {!turns.length && <div>
           <div className="rounded-2xl bg-gradient-to-br from-indigo-50 to-violet-50 border border-indigo-100 p-4">
             <div className="font-semibold text-indigo-900">Hi! Ask me about your campaigns.</div>
