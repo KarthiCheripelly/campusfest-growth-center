@@ -1,7 +1,12 @@
-// Simple JSON-file database. data/seed.json = original cleaned dataset (never modified).
-// data/db.json = live working copy that all edits are saved to.
+// Data store.
+//  - data/seed.json = original cleaned dataset (read-only, shipped with the app).
+//  - The EDITABLE parts (campaigns, daily marketing, targets, tasks, change log) are saved separately:
+//      * in Supabase (table app_state) when SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are set  -> survives deploys
+//      * otherwise in a local file data/db-state.json (or DB_PATH)                            -> local development
+//  People, registrations and check-ins are historical records and stay read-only from the seed.
 import fs from "fs";
 import path from "path";
+import { createClient } from "@supabase/supabase-js";
 
 export type Campaign = {
   campaign_id: string; campaign_name: string; channel: string; target_audience: string;
@@ -24,18 +29,48 @@ export type Task = {
   status: "todo" | "in_progress" | "done"; priority: "high" | "medium" | "low"; source: "manual" | "ai_copilot";
   reason: string; created_at: string;
 };
-export type DB = {
-  event: Record<string, unknown>; targets: Target[]; campaigns: Campaign[]; daily: Daily[]; people: Person[];
-  engagement: Engagement[]; registrations: Registration[]; regHistory: RegHistory[]; checkins: Checkin[];
-  owners: { owner_id: string; owner_name: string }[]; tasks: Task[]; changelog: { at: string; what: string }[];
+type Editable = { campaigns: Campaign[]; daily: Daily[]; targets: Target[]; tasks: Task[]; changelog: { at: string; what: string }[] };
+export type DB = Editable & {
+  event: Record<string, unknown>; people: Person[]; engagement: Engagement[]; registrations: Registration[];
+  regHistory: RegHistory[]; checkins: Checkin[]; owners: { owner_id: string; owner_name: string }[];
 };
 
-const DIR = path.join(process.cwd(), "data");
-const SEED = path.join(DIR, "seed.json");
-// On read-only hosts (e.g. serverless), fall back to /tmp so the demo still saves changes.
-const LIVE = process.env.DB_PATH || path.join(DIR, "db.json");
+const SEED = path.join(process.cwd(), "data", "seed.json");
+const LOCAL = process.env.DB_PATH || path.join(process.cwd(), "data", "db-state.json");
+const ROW_ID = "main";
 
-let cache: DB | null = null;
+let seedCache: DB | null = null;
+function seed(): DB {
+  seedCache ??= JSON.parse(fs.readFileSync(SEED, "utf8")) as DB;
+  return seedCache;
+}
+
+const sb = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+  ? createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+  : null;
+export const storageMode = sb ? "supabase" : "local-file";
+
+async function readState(): Promise<Editable | null> {
+  if (sb) {
+    const { data, error } = await sb.from("app_state").select("data").eq("id", ROW_ID).maybeSingle();
+    if (error) throw new Error(`Supabase read failed: ${error.message}`);
+    return (data?.data as Editable) ?? null;
+  }
+  return fs.existsSync(LOCAL) ? (JSON.parse(fs.readFileSync(LOCAL, "utf8")) as Editable) : null;
+}
+
+async function writeState(s: Editable | null) {
+  if (sb) {
+    const { error } = s
+      ? await sb.from("app_state").upsert({ id: ROW_ID, data: s, updated_at: new Date().toISOString() })
+      : await sb.from("app_state").delete().eq("id", ROW_ID);
+    if (error) throw new Error(`Supabase write failed: ${error.message}`);
+    return;
+  }
+  if (!s) { if (fs.existsSync(LOCAL)) fs.unlinkSync(LOCAL); return; }
+  fs.mkdirSync(path.dirname(LOCAL), { recursive: true });
+  fs.writeFileSync(LOCAL, JSON.stringify(s));
+}
 
 function starterTasks(): Task[] {
   const now = new Date().toISOString();
@@ -49,26 +84,18 @@ function starterTasks(): Task[] {
   ];
 }
 
-export function load(): DB {
-  if (cache) return cache;
-  const file = fs.existsSync(LIVE) ? LIVE : SEED;
-  const db = JSON.parse(fs.readFileSync(file, "utf8")) as DB;
-  db.changelog ??= [];
-  if (file === SEED && db.tasks.length === 0) db.tasks = starterTasks();
-  cache = db;
-  return db;
+// Fresh copy on every call, so multiple server instances always see the latest saved state.
+export async function load(): Promise<DB> {
+  const s = seed();
+  const state = await readState();
+  const editable: Editable = state ?? structuredClone({ campaigns: s.campaigns, daily: s.daily, targets: s.targets, tasks: starterTasks(), changelog: [] });
+  return { ...s, ...editable };
 }
 
-export function save(db: DB, what?: string) {
+export async function save(db: DB, what?: string) {
   if (what) db.changelog.unshift({ at: new Date().toISOString(), what });
   db.changelog = db.changelog.slice(0, 100);
-  cache = db;
-  fs.mkdirSync(path.dirname(LIVE), { recursive: true });
-  fs.writeFileSync(LIVE, JSON.stringify(db));
+  await writeState({ campaigns: db.campaigns, daily: db.daily, targets: db.targets, tasks: db.tasks, changelog: db.changelog });
 }
 
-export function reset() {
-  if (fs.existsSync(LIVE)) fs.unlinkSync(LIVE);
-  cache = null;
-  return load();
-}
+export async function reset() { await writeState(null); }

@@ -56,8 +56,8 @@ function calc(expr: string) {
   return Math.round(v * 10000) / 10000;
 }
 
-function queryData(i: { table: string; filters?: Record<string, string>; date_from?: string; date_to?: string; group_by?: string; sum_field?: string }) {
-  const db = load();
+async function queryData(i: { table: string; filters?: Record<string, string>; date_from?: string; date_to?: string; group_by?: string; sum_field?: string }) {
+  const db = await load();
   const ext = externalIds(db);
   const dateField: Record<string, string> = { people: "first_seen_at", registrations: "registered_at", checkins: "occurred_at", engagement: "occurred_at", daily: "activity_date" };
   let rows: Record<string, unknown>[] = ({
@@ -85,15 +85,15 @@ function queryData(i: { table: string; filters?: Record<string, string>; date_fr
 
 type Proposal = { id: string; kind: "task" | "campaign"; payload: Record<string, unknown> };
 
-function runTool(name: string, input: Record<string, unknown>, proposals: Proposal[]) {
-  const db = load();
+async function runTool(name: string, input: Record<string, unknown>, proposals: Proposal[]) {
+  const db = await load();
   switch (name) {
     case "get_overview": { const o = overview(db); return { totals: o.totals, funnel: o.funnel, rates: o.rates, vsTarget: o.vsTarget, current_target: o.target, target_history: o.targets }; }
     case "get_campaigns": { const rows = campaignMetrics(db); const id = input.campaign_id as string | undefined;
       const out = id ? rows.filter((r) => r.campaign_id === id) : rows; if (id && !out.length) throw new Error(`No campaign ${id}. Valid: ${rows.map((r) => r.campaign_id + " " + r.campaign_name).join(", ")}`);
       return { campaigns: out, campaign_details: db.campaigns.filter((c) => !id || c.campaign_id === id).map((c) => ({ id: c.campaign_id, audience: c.target_audience, objective: c.objective, notes: c.notes, planned_start_at: c.planned_start_at, planned_end_at: c.planned_end_at })) }; }
     case "get_weekly_trend": return weeklyTrend(db, input.campaign_id as string | undefined);
-    case "query_data": return queryData(input as Parameters<typeof queryData>[0]);
+    case "query_data": return await queryData(input as Parameters<typeof queryData>[0]);
     case "what_if_budget": { const p = projectBudget(db, input.budgets as Record<string, number>);
       return { rows: p, total_now: p.reduce((s, x) => s + x.attendees, 0), total_projected: p.reduce((s, x) => s + x.projected_attendees, 0), assumption: "Historical cost per attendee; ~30% efficiency loss per doubling of spend; ignores capacity and saturation of audience." }; }
     case "list_tasks": return db.tasks.filter((t) => (!input.status || t.status === input.status) && (!input.campaign_id || t.campaign_id === input.campaign_id));
@@ -145,13 +145,15 @@ async function runGemini(history: Content[], message: string) {
       contents.push(content); // pushed back unchanged so Gemini's thought signatures stay valid
       const calls = res.functionCalls ?? [];
       if (!calls.length) return Response.json({ reply: (res.text ?? "").trim(), history: contents, proposals, toolsUsed });
-      contents.push({ role: "user", parts: calls.map((c) => {
+      const parts = [];
+      for (const c of calls) {
         const name = c.name ?? ""; toolsUsed.push(name);
         let response: Record<string, unknown>;
-        try { response = { result: runTool(name, (c.args ?? {}) as Record<string, unknown>, proposals) }; }
+        try { response = { result: await runTool(name, (c.args ?? {}) as Record<string, unknown>, proposals) }; }
         catch (e) { response = { error: (e as Error).message }; }
-        return { functionResponse: { id: c.id, name, response } };
-      }) });
+        parts.push({ functionResponse: { id: c.id, name, response } });
+      }
+      contents.push({ role: "user", parts });
     }
     return Response.json({ reply: "I needed too many steps for that. Please break the question into smaller parts.", history: contents, proposals, toolsUsed });
   } catch (e) {
@@ -181,11 +183,12 @@ async function runClaude(history: Msg[], message: string) {
         const reply = res.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join("\n").trim();
         return Response.json({ reply: reply || (res.stop_reason === "max_tokens" ? "(Answer was cut off — please ask a narrower question.)" : ""), history: messages, proposals, toolsUsed });
       }
-      const results: Anthropic.Beta.Messages.BetaToolResultBlockParam[] = uses.map((u) => {
+      const results: Anthropic.Beta.Messages.BetaToolResultBlockParam[] = [];
+      for (const u of uses) {
         toolsUsed.push(u.name);
-        try { return { type: "tool_result", tool_use_id: u.id, content: JSON.stringify(runTool(u.name, u.input as Record<string, unknown>, proposals)) }; }
-        catch (e) { return { type: "tool_result", tool_use_id: u.id, content: (e as Error).message, is_error: true }; }
-      });
+        try { results.push({ type: "tool_result", tool_use_id: u.id, content: JSON.stringify(await runTool(u.name, u.input as Record<string, unknown>, proposals)) }); }
+        catch (e) { results.push({ type: "tool_result", tool_use_id: u.id, content: (e as Error).message, is_error: true }); }
+      }
       messages.push({ role: "user", content: results });
     }
     return Response.json({ reply: "I needed too many steps for that. Please break the question into smaller parts.", history: messages, proposals, toolsUsed });
