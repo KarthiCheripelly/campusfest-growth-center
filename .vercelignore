@@ -1,0 +1,4 @@
+.env*
+data/db-state.json
+node_modules
+.next

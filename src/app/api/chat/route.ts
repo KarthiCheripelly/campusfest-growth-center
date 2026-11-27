@@ -136,7 +136,7 @@ async function runGemini(history: Content[], message: string) {
         catch (e) {
           const st = (e as { status?: number }).status;
           console.log(`[chat] step ${step} ${m} failed ${st} after ${Date.now() - t0}ms`);
-          if ((st !== 503 && st !== 500 && st !== undefined) || attempt >= models.length * 2 - 1) throw e;
+          if ((st !== 503 && st !== 500 && st !== 504 && st !== undefined) || attempt >= models.length * 2 - 1) throw e;
           await new Promise((r) => setTimeout(r, 1500));
         }
       }
