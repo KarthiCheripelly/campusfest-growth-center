@@ -41,9 +41,9 @@ export default function Home() {
   return (
     <div className="flex h-screen overflow-hidden">
       {/* Sidebar */}
-      <aside className="w-60 shrink-0 bg-[#0b1120] text-[#cbd5e1] dark:bg-[#070b16] flex flex-col">
+      <aside className="w-52 xl:w-60 shrink-0 bg-[#0b1120] text-[#cbd5e1] dark:bg-[#070b16] flex flex-col">
         <div className="px-5 py-5 flex items-center gap-3 border-b border-white/5">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 grid place-items-center text-white shadow-lg shadow-indigo-500/30"><Ticket size={18} /></div>
+          <img src="/logo.svg" alt="CampusFest" className="w-9 h-9 rounded-xl shadow-lg shadow-indigo-500/30" />
           <div><div className="text-white font-semibold leading-tight">CampusFest</div><div className="text-[11px] text-[#94a3b8]">Growth Center</div></div>
         </div>
         <nav className="p-3 space-y-1 flex-1">
@@ -112,11 +112,11 @@ const Badge = ({ v }: { v: string }) => <span className={`inline-flex items-cent
 function Kpi({ icon: Icon, label, value, target, pct, tone = "indigo" }: { icon: any; label: string; value: string; target?: string; pct?: number; tone?: string }) {
   const hit = pct != null && pct >= 100;
   const tones: Record<string, string> = { indigo: "bg-indigo-50 text-indigo-600", emerald: "bg-emerald-50 text-emerald-600", amber: "bg-amber-50 text-amber-600", violet: "bg-violet-50 text-violet-600", sky: "bg-sky-50 text-sky-600" };
-  return <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-[0_1px_2px_rgba(15,23,42,.04)]">
-    <div className="flex items-center justify-between"><span className="text-[13px] text-slate-500">{label}</span><span className={`w-8 h-8 rounded-lg grid place-items-center ${tones[tone]}`}><Icon size={16} /></span></div>
-    <div className="text-[26px] font-semibold tracking-tight mt-1">{value}</div>
+  return <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-[0_1px_2px_rgba(15,23,42,.04)] min-w-0">
+    <div className="flex items-start justify-between gap-2"><span className="text-[13px] text-slate-500 leading-snug min-w-0">{label}</span><span className={`w-8 h-8 shrink-0 rounded-lg grid place-items-center ${tones[tone]}`}><Icon size={16} /></span></div>
+    <div className="text-[clamp(20px,1.9vw,26px)] font-semibold tracking-tight mt-1 whitespace-nowrap overflow-hidden text-ellipsis" title={value}>{value}</div>
     {pct != null && <>
-      <div className="flex items-center justify-between text-xs mt-1"><span className="text-slate-500">Target {target}</span>
+      <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs mt-1"><span className="text-slate-500 whitespace-nowrap">Target {target}</span>
         <span className={`inline-flex items-center gap-0.5 font-medium ${hit ? "text-emerald-600" : "text-amber-600"}`}>{hit ? <TrendingUp size={12} /> : <TrendingDown size={12} />}{pct}%</span></div>
       <div className="h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden"><div className={`h-full rounded-full ${hit ? "bg-emerald-500" : "bg-indigo-500"}`} style={{ width: Math.min(100, pct) + "%" }} /></div>
     </>}
@@ -139,7 +139,7 @@ function Overview({ d }: { d: Data }) {
         <div className="text-sm text-white/80 mt-1">Biggest leak: {fmt(t.no_shows)} registered people never showed up. Cost per attendee {inr(d.rates.cost_per_attendee)}.</div></div>
       <ArrowUpRight className="opacity-40" size={40} />
     </div>
-    <div className="grid grid-cols-2 xl:grid-cols-5 gap-4">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4">
       {d.vsTarget.map((x: any) => <Kpi key={x.metric} icon={icons[x.metric]} tone={tones[x.metric]} label={x.metric.replace(" (₹)", "")}
         value={x.metric.includes("₹") ? inr(x.actual) : fmt(x.actual)} target={x.metric.includes("₹") ? inr(x.target) : fmt(x.target)} pct={x.pct_of_target} />)}
       <Kpi icon={IndianRupee} tone="emerald" label="Cost per attendee" value={inr(d.rates.cost_per_attendee)} target={`${d.rates.registration_to_attendee}% of sign-ups attended`} />
@@ -198,7 +198,7 @@ function Campaigns({ d, campaign, setCampaign, refresh }: { d: Data; campaign: s
           <EditCampaign key={campaign + r.status + r.budget_inr} r={r} owners={d.owners} refresh={refresh} />
         </Card>
         <Card title="Diagnosis" sub={`${r.target_audience}`} className="xl:col-span-2">
-          <div className="grid grid-cols-3 gap-3 mb-4">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-3 mb-4">
             {[["Verdict", <Badge key="v" v={c.verdict} />], ["₹ / attendee", inr(c.cost_per_attendee)], ["Show-up rate", c.showup_rate + "%"]].map(([k, val]) =>
               <div key={k as string} className="rounded-xl bg-slate-50 p-3"><div className="text-[11px] text-slate-500 uppercase tracking-wide">{k}</div><div className="font-semibold mt-1">{val}</div></div>)}
           </div>
@@ -227,7 +227,7 @@ function EditCampaign({ r, owners, refresh }: { r: any; owners: any[]; refresh: 
 
 function NewCampaign({ owners, done }: { owners: any[]; done: () => void }) {
   const [f, setF] = useState({ campaign_name: "", channel: "", target_audience: "", objective: "", owner_name: "", budget_inr: 0, status: "planned" });
-  return <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+  return <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
     {([["campaign_name", "Campaign name"], ["channel", "Channel"], ["target_audience", "Target audience"], ["objective", "Objective"]] as const).map(([k, l]) => <Field key={k} label={l}><input className="input w-full" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Field>)}
     <Field label="Owner"><select className="input w-full" value={f.owner_name} onChange={(e) => setF({ ...f, owner_name: e.target.value })}><option value="">Unassigned</option>{owners.map((o) => <option key={o.owner_id}>{o.owner_name}</option>)}</select></Field>
     <Field label="Budget (₹)"><input type="number" className="input w-full" value={f.budget_inr || ""} onChange={(e) => setF({ ...f, budget_inr: +e.target.value })} /></Field>
@@ -248,14 +248,14 @@ function Decide({ d, budgets, setBudgets, refresh }: { d: Data; budgets: Record<
     watch: { t: "Keep watching", s: "Around average — no change yet", ring: "border-t-slate-400", dot: "bg-slate-400" },
   };
   return <>
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">{Object.keys(meta).map((k) => (
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-4">{Object.keys(meta).map((k) => (
       <div key={k} className={`bg-white rounded-2xl border border-slate-200/80 border-t-4 ${meta[k].ring} p-4`}>
-        <div className="flex items-center gap-2"><span className={`w-2 h-2 rounded-full ${meta[k].dot}`} /><h3 className="font-semibold">{meta[k].t}</h3><span className="ml-auto text-xs text-slate-400">{groups[k].length}</span></div>
+        <div className="flex items-center gap-2"><span className={`w-2 h-2 shrink-0 rounded-full ${meta[k].dot}`} /><h3 className="font-semibold whitespace-nowrap">{meta[k].t}</h3><span className="ml-auto text-xs text-slate-400">{groups[k].length}</span></div>
         <p className="text-xs text-slate-500 mt-0.5 mb-3">{meta[k].s}</p>
         <div className="space-y-2">{groups[k].length ? groups[k].map((c: any) => <div key={c.campaign_id} className="rounded-xl bg-slate-50 p-3">
-          <div className="flex justify-between"><span className="text-sm font-medium">{c.campaign_name}</span><span className="text-sm font-semibold">{inr(c.cost_per_attendee)}</span></div>
+          <div className="flex justify-between items-start gap-2"><span className="text-sm font-medium min-w-0">{c.campaign_name}</span><span className="text-sm font-semibold shrink-0 whitespace-nowrap">{inr(c.cost_per_attendee)}</span></div>
           <p className="text-[11.5px] text-slate-500 mt-1 leading-snug">{c.verdict_reason}</p>
-          <button className="link mt-1.5 inline-flex items-center gap-1" onClick={async () => { await mutate({ action: "createTask", task: { title: `${meta[k].t}: ${c.campaign_name}`, campaign_id: c.campaign_id, owner_name: c.owner_name, priority: k === "watch" ? "low" : "high", due_date: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), reason: c.verdict_reason } }); refresh(); }}><Plus size={12} />Create task</button>
+          <button className="link mt-1.5 inline-flex items-center gap-1 whitespace-nowrap" onClick={async () => { await mutate({ action: "createTask", task: { title: `${meta[k].t}: ${c.campaign_name}`, campaign_id: c.campaign_id, owner_name: c.owner_name, priority: k === "watch" ? "low" : "high", due_date: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), reason: c.verdict_reason } }); refresh(); }}><Plus size={12} />Create task</button>
         </div>) : <div className="text-xs text-slate-400 py-2">None right now</div>}</div>
       </div>))}</div>
     <Card title="What-if budget planner" sub="Change any campaign's total spend to see projected attendees" pad={false}
@@ -278,11 +278,11 @@ function Tasks({ d, refresh }: { d: Data; refresh: () => void }) {
   const counts = ["todo", "in_progress", "done"].map((s) => d.tasks.filter((t: any) => t.status === s).length);
   const upd = async (id: string, patch: object) => { await mutate({ action: "updateTask", task_id: id, patch }); refresh(); };
   return <>
-    <div className="grid grid-cols-3 gap-4">{[["To do", counts[0], "slate"], ["In progress", counts[1], "sky"], ["Done", counts[2], "emerald"]].map(([l, n]) =>
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-4">{[["To do", counts[0], "slate"], ["In progress", counts[1], "sky"], ["Done", counts[2], "emerald"]].map(([l, n]) =>
       <div key={l as string} className="bg-white rounded-2xl border border-slate-200/80 p-4"><div className="text-[13px] text-slate-500">{l}</div><div className="text-2xl font-semibold">{n}</div></div>)}</div>
     <Card title="New task">
-      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 items-end">
-        <div className="lg:col-span-2"><Field label="Task"><input className="input w-full" placeholder="What needs to happen?" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field></div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3 items-end">
+        <div className="col-span-full sm:col-span-2"><Field label="Task"><input className="input w-full" placeholder="What needs to happen?" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field></div>
         <Field label="Campaign"><select className="input w-full" value={f.campaign_id} onChange={(e) => setF({ ...f, campaign_id: e.target.value })}><option value="">None</option>{d.campaignsRaw.map((c: any) => <option key={c.campaign_id} value={c.campaign_id}>{c.campaign_name}</option>)}</select></Field>
         <Field label="Owner"><select className="input w-full" value={f.owner_name} onChange={(e) => setF({ ...f, owner_name: e.target.value })}><option value="">Unassigned</option>{d.owners.map((o: any) => <option key={o.owner_id}>{o.owner_name}</option>)}</select></Field>
         <Field label="Due date"><input type="date" className="input w-full" value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} /></Field>
@@ -312,7 +312,7 @@ function DataTab({ d, campaign, setCampaign, refresh }: { d: Data; campaign: str
   const cols: [string, string][] = [["impressions", "Impressions"], ["clicks", "Clicks"], ["reported_reach", "Reach"], ["landing_page_sessions", "Sessions"], ["registration_starts", "Reg. starts"], ["marketing_spend_inr", "Spend ₹"]];
   return <>
     <Card title="Targets" sub={`History: ${d.targets.map((t: any) => `${t.target_version} (${t.effective_at.slice(0, 10)}) → ${t.unique_external_visitors_goal} visitors`).join("  ·  ")}`}>
-      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3 items-end">
         {[["identified_external_people_goal", "People goal"], ["registration_goal", "Registration goal"], ["unique_external_visitors_goal", "Visitor goal"], ["marketing_budget_inr", "Budget ₹"]].map(([k, l]) => <Field key={k} label={l}><input type="number" className="input w-full" value={tg[k]} onChange={(e) => setTg({ ...tg, [k]: +e.target.value })} /></Field>)}
         <Field label="Version name"><input className="input w-full" placeholder="e.g. Stretch plan" value={tg.target_version} onChange={(e) => setTg({ ...tg, target_version: e.target.value })} /></Field>
         <button className="btn btn-primary" onClick={async () => { await mutate({ action: "setTarget", target: tg }); refresh(); }}>Save new target</button>
@@ -321,7 +321,7 @@ function DataTab({ d, campaign, setCampaign, refresh }: { d: Data; campaign: str
     <Card title="Daily campaign data" sub="Edit to test — every chart, verdict and the AI analyst update immediately"
       action={<select className="input" value={campaign} onChange={(e) => setCampaign(e.target.value)}><option value="">Choose a campaign…</option>{d.campaignsRaw.map((c: any) => <option key={c.campaign_id} value={c.campaign_id}>{c.campaign_name}</option>)}</select>} pad={false}>
       {!campaign ? <div className="px-5 pb-8 pt-2 text-sm text-slate-400">Pick a campaign to view and edit its daily numbers.</div> : <>
-        <div className="grid grid-cols-2 lg:grid-cols-8 gap-3 items-end px-5 pb-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-3 items-end px-5 pb-4">
           <Field label="Date"><input type="date" className="input w-full" value={row.activity_date} onChange={(e) => setRow({ ...row, activity_date: e.target.value })} /></Field>
           {cols.map(([k, l]) => <Field key={k} label={l}><input type="number" className="input w-full" value={row[k]} onChange={(e) => setRow({ ...row, [k]: +e.target.value })} /></Field>)}
           <button className="btn btn-primary" onClick={async () => { await mutate({ action: "upsertDaily", row: { ...row, campaign_id: campaign } }); setRow(blank); refresh(); }}>{row.activity_id ? "Save edit" : <><Plus size={15} />Add day</>}</button>

@@ -62,7 +62,7 @@ export default function Chat({ onDataChanged, campaigns, onClose }: { onDataChan
   }
 
   return (
-    <aside className="w-[440px] shrink-0 border-l border-slate-200 bg-white flex flex-col">
+    <aside className="w-[clamp(340px,32vw,440px)] shrink-0 border-l border-slate-200 bg-white flex flex-col">
       <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-3">
         <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 grid place-items-center text-white shadow-md shadow-indigo-500/30"><Sparkles size={17} /></div>
         <div className="flex-1"><div className="font-semibold text-[15px] leading-tight">AI Growth Analyst</div>

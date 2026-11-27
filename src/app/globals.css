@@ -21,7 +21,7 @@ body {
 .input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, .15); }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px;
-  padding: 6px 12px; font-size: 13px; font-weight: 500; transition: all .15s; white-space: nowrap; cursor: pointer;
+  padding: 6px 12px; font-size: 13px; font-weight: 500; transition: all .15s; white-space: nowrap; cursor: pointer; min-height: 34px;
 }
 .btn-primary { background: #4f46e5; color: #fff; box-shadow: 0 1px 2px rgba(79, 70, 229, .3); }
 .btn-primary:hover { background: #4338ca; }
