@@ -46,7 +46,8 @@ function seed(): DB {
 }
 
 const sb = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
-  ? createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+  // Use only the origin, in case the URL was copied with a path like /rest/v1/.
+  ? createClient(new URL(process.env.SUPABASE_URL.trim()).origin, process.env.SUPABASE_SERVICE_ROLE_KEY.trim(), { auth: { persistSession: false } })
   : null;
 export const storageMode = sb ? "supabase" : "local-file";
 
