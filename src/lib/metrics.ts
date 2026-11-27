@@ -103,6 +103,7 @@ export function overview(db: DB) {
     confirmed: extRegs.filter((x) => x.status === "confirmed").length,
     cancelled: extRegs.filter((x) => x.status === "cancelled").length,
     attendees: att.size,
+    no_shows: extRegs.filter((x) => !att.has(x.person_id)).length,
     attendees_from_campaigns: [...att.values()].filter(Boolean).length,
     walk_in_attendees: [...att.values()].filter((v) => !v).length,
     spend,

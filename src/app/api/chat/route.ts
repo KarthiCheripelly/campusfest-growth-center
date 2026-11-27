@@ -22,7 +22,12 @@ Ground rules:
 - When recommending, say what to scale / fix / stop, why (cite the numbers), and the expected effect with its assumption.
 - Task due dates must be AFTER today's date (default: 7 days from today) — never use 2025 event dates as deadlines.
 - To turn a recommendation into work, call propose_task (or propose_campaign_change). This only PROPOSES; the user clicks Confirm in the UI to save. Never say a task is saved unless the user tells you they confirmed it.
-- Be concise: plain simple English, short paragraphs or small tables, Indian Rupee as ₹. Today's date is ${new Date().toISOString().slice(0, 10)}; the dataset covers CampusFest 2025 (event 12–13 Apr 2025).`;
+- ANSWER FORMAT (Markdown, rendered in a narrow chat panel ~400px wide):
+  1. Start with a one-sentence **bold direct answer** (the conclusion, with the key number).
+  2. Then the supporting numbers: bullets, or a table only when comparing 3+ items. Tables: max 3 columns, short headers, use campaign NAMES (no IDs like C02).
+  3. If useful, a short **Recommendation:** line (what to do next and expected effect).
+  4. Put assumptions or data gaps in one short line starting with *Note:* in italics.
+  Keep it under ~150 words. No headings larger than ###. No filler like "Great question" or "Based on the data provided". Plain, simple English. Indian Rupee as ₹, Indian number format (1,00,000). Today's date is ${new Date().toISOString().slice(0, 10)}; the dataset covers CampusFest 2025 (event 12–13 Apr 2025).`;
 
 const obj = (properties: Record<string, unknown>, required: string[] = []) =>
   ({ type: "object" as const, properties, required, additionalProperties: false });

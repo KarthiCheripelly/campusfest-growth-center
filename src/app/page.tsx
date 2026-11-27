@@ -1,6 +1,10 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, Legend, CartesianGrid } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area, Legend, CartesianGrid } from "recharts";
+import {
+  LayoutDashboard, Megaphone, Scale, ListChecks, Database, RotateCcw, Sparkles, Users, UserPlus, Ticket,
+  Wallet, IndianRupee, TrendingUp, TrendingDown, ArrowUpRight, Plus, Trash2, Pencil, Cloud, HardDrive, X,
+} from "lucide-react";
 import Chat from "./Chat";
 import { mutate } from "@/lib/client";
 
@@ -8,14 +12,22 @@ import { mutate } from "@/lib/client";
 type Data = any;
 const inr = (n: number | null | undefined) => (n == null ? "—" : "₹" + Math.round(n).toLocaleString("en-IN"));
 const fmt = (n: number | null | undefined) => (n == null ? "—" : Math.round(n).toLocaleString("en-IN"));
-const TABS = ["Overview", "Campaigns", "Decide", "Tasks", "Data"] as const;
-
+const NAV = [
+  { id: "Overview", icon: LayoutDashboard, sub: "Funnel, targets and trends at a glance" },
+  { id: "Campaigns", icon: Megaphone, sub: "Performance and settings for every campaign" },
+  { id: "Decide", icon: Scale, sub: "What to scale, fix or stop — and what-if budget planning" },
+  { id: "Tasks", icon: ListChecks, sub: "Action items, owners and deadlines" },
+  { id: "Data", icon: Database, sub: "Edit targets and daily campaign numbers" },
+] as const;
+type Tab = (typeof NAV)[number]["id"];
+const C = { indigo: "#6366f1", emerald: "#10b981", amber: "#f59e0b", slate: "#94a3b8" };
 
 export default function Home() {
   const [d, setD] = useState<Data>(null);
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
+  const [tab, setTab] = useState<Tab>("Overview");
   const [campaign, setCampaign] = useState("");
   const [budgets, setBudgets] = useState<Record<string, number>>({});
+  const [chatOpen, setChatOpen] = useState(true);
   const refresh = useCallback(async () => {
     const q = new URLSearchParams(); if (campaign) q.set("campaign", campaign);
     if (Object.keys(budgets).length) q.set("budgets", JSON.stringify(budgets));
@@ -24,16 +36,41 @@ export default function Home() {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on filter change
   useEffect(() => { refresh(); }, [refresh]);
 
-  if (!d) return <div className="p-10 text-slate-500">Loading…</div>;
+  if (!d) return <div className="h-screen grid place-items-center text-slate-400 text-sm"><div className="flex gap-1.5"><span className="dot" /><span className="dot" /><span className="dot" /></div></div>;
+  const page = NAV.find((n) => n.id === tab)!;
   return (
-    <div className="flex h-screen bg-slate-50 text-slate-800">
+    <div className="flex h-screen overflow-hidden">
+      {/* Sidebar */}
+      <aside className="w-60 shrink-0 bg-slate-900 text-slate-300 flex flex-col">
+        <div className="px-5 py-5 flex items-center gap-3 border-b border-white/5">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 grid place-items-center text-white shadow-lg shadow-indigo-500/30"><Ticket size={18} /></div>
+          <div><div className="text-white font-semibold leading-tight">CampusFest</div><div className="text-[11px] text-slate-400">Growth Center</div></div>
+        </div>
+        <nav className="p-3 space-y-1 flex-1">
+          <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Workspace</div>
+          {NAV.map(({ id, icon: Icon }) => (
+            <button key={id} onClick={() => setTab(id)}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition ${tab === id ? "bg-white/10 text-white font-medium" : "hover:bg-white/5 hover:text-white"}`}>
+              <Icon size={17} className={tab === id ? "text-indigo-400" : ""} />{id}
+              {id === "Tasks" && <span className="ml-auto text-[11px] bg-white/10 rounded-full px-2">{d.tasks.filter((t: any) => t.status !== "done").length}</span>}
+            </button>))}
+        </nav>
+        <div className="p-4 border-t border-white/5 space-y-3 text-xs">
+          <div className="flex items-center gap-2 text-slate-400">{d.storageMode === "supabase" ? <Cloud size={14} className="text-emerald-400" /> : <HardDrive size={14} />}
+            {d.storageMode === "supabase" ? "Saved to cloud database" : "Saved locally"}</div>
+          <button className="flex items-center gap-2 text-slate-400 hover:text-white" onClick={async () => { if (confirm("Reset all data and tasks to the original dataset?")) { await mutate({ action: "reset" }); refresh(); } }}>
+            <RotateCcw size={14} />Reset to original data</button>
+          <div className="text-[10px] text-slate-500 leading-relaxed">Challenge A · Attendee growth<br />Data: CampusFest 2025 (fictional)</div>
+        </div>
+      </aside>
+
+      {/* Main */}
       <main className="flex-1 overflow-y-auto">
-        <header className="sticky top-0 z-10 bg-white border-b px-6 py-3 flex items-center gap-6">
-          <div><div className="font-bold text-lg">CampusFest Growth Center</div><div className="text-xs text-slate-500">Challenge A · Attendee growth · data: CampusFest 2025 (fictional)</div></div>
-          <nav className="flex gap-1 ml-4">{TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={`px-3 py-1.5 rounded-md text-sm ${tab === t ? "bg-indigo-600 text-white" : "hover:bg-slate-100"}`}>{t}</button>)}</nav>
-          <button className="ml-auto text-xs text-slate-500 underline" onClick={async () => { if (confirm("Reset all data and tasks to the original dataset?")) { await mutate({ action: "reset" }); refresh(); } }}>Reset data</button>
+        <header className="sticky top-0 z-10 bg-[#f6f7fb]/85 backdrop-blur border-b border-slate-200/70 px-8 py-4 flex items-center">
+          <div><h1 className="text-xl font-semibold tracking-tight">{page.id}</h1><p className="text-sm text-slate-500">{page.sub}</p></div>
+          {!chatOpen && <button className="btn btn-primary ml-auto" onClick={() => setChatOpen(true)}><Sparkles size={15} />Ask AI Analyst</button>}
         </header>
-        <div className="p-6 space-y-6">
+        <div className="px-8 py-6 space-y-6 max-w-[1400px]">
           {tab === "Overview" && <Overview d={d} />}
           {tab === "Campaigns" && <Campaigns d={d} campaign={campaign} setCampaign={setCampaign} refresh={refresh} />}
           {tab === "Decide" && <Decide d={d} budgets={budgets} setBudgets={setBudgets} refresh={refresh} />}
@@ -41,188 +78,248 @@ export default function Home() {
           {tab === "Data" && <DataTab d={d} campaign={campaign} setCampaign={setCampaign} refresh={refresh} />}
         </div>
       </main>
-      <Chat onDataChanged={refresh} campaigns={d.campaignsRaw} />
+      {chatOpen && <Chat onDataChanged={refresh} campaigns={d.campaignsRaw} onClose={() => setChatOpen(false)} />}
     </div>
   );
 }
 
-const Card = ({ title, children, className = "" }: { title?: string; children: React.ReactNode; className?: string }) =>
-  <section className={`bg-white rounded-xl border p-4 ${className}`}>{title && <h2 className="font-semibold mb-3">{title}</h2>}{children}</section>;
-const Badge = ({ v }: { v: string }) => {
-  const c: Record<string, string> = { scale: "bg-green-100 text-green-800", fix: "bg-amber-100 text-amber-800", stop: "bg-red-100 text-red-800", watch: "bg-slate-100 text-slate-700",
-    active: "bg-green-50 text-green-700", paused: "bg-amber-50 text-amber-700", stopped: "bg-red-50 text-red-700", planned: "bg-blue-50 text-blue-700",
-    high: "bg-red-50 text-red-700", medium: "bg-amber-50 text-amber-700", low: "bg-slate-100", todo: "bg-slate-100", in_progress: "bg-blue-50 text-blue-700", done: "bg-green-50 text-green-700", ai_copilot: "bg-violet-100 text-violet-700" };
-  return <span className={`px-2 py-0.5 rounded text-xs font-medium ${c[v] ?? "bg-slate-100"}`}>{v.replace("_", " ")}</span>;
+/* ---------- building blocks ---------- */
+function Card({ title, sub, action, children, className = "", pad = true }: { title?: string; sub?: string; action?: React.ReactNode; children: React.ReactNode; className?: string; pad?: boolean }) {
+  return <section className={`bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,.04)] ${className}`}>
+    {title && <div className="flex items-start justify-between px-5 pt-4 pb-3"><div><h2 className="font-semibold text-[15px]">{title}</h2>{sub && <p className="text-xs text-slate-500 mt-0.5">{sub}</p>}</div>{action}</div>}
+    <div className={pad ? "px-5 pb-5" : ""}>{children}</div>
+  </section>;
+}
+const BADGE: Record<string, string> = {
+  scale: "bg-emerald-50 text-emerald-700 ring-emerald-600/20", fix: "bg-amber-50 text-amber-700 ring-amber-600/20", stop: "bg-rose-50 text-rose-700 ring-rose-600/20", watch: "bg-slate-50 text-slate-600 ring-slate-500/20",
+  active: "bg-emerald-50 text-emerald-700 ring-emerald-600/20", paused: "bg-amber-50 text-amber-700 ring-amber-600/20", stopped: "bg-rose-50 text-rose-700 ring-rose-600/20", planned: "bg-sky-50 text-sky-700 ring-sky-600/20",
+  high: "bg-rose-50 text-rose-700 ring-rose-600/20", medium: "bg-amber-50 text-amber-700 ring-amber-600/20", low: "bg-slate-50 text-slate-600 ring-slate-500/20",
+  todo: "bg-slate-50 text-slate-600 ring-slate-500/20", in_progress: "bg-sky-50 text-sky-700 ring-sky-600/20", done: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+  ai_copilot: "bg-violet-50 text-violet-700 ring-violet-600/20", manual: "bg-slate-50 text-slate-600 ring-slate-500/20",
 };
+const LABEL: Record<string, string> = { ai_copilot: "AI suggested", in_progress: "In progress", todo: "To do" };
+const Badge = ({ v }: { v: string }) => <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium ring-1 ring-inset capitalize ${BADGE[v] ?? BADGE.watch}`}>{LABEL[v] ?? v.replace("_", " ")}</span>;
 
+function Kpi({ icon: Icon, label, value, target, pct, tone = "indigo" }: { icon: any; label: string; value: string; target?: string; pct?: number; tone?: string }) {
+  const hit = pct != null && pct >= 100;
+  const tones: Record<string, string> = { indigo: "bg-indigo-50 text-indigo-600", emerald: "bg-emerald-50 text-emerald-600", amber: "bg-amber-50 text-amber-600", violet: "bg-violet-50 text-violet-600", sky: "bg-sky-50 text-sky-600" };
+  return <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-[0_1px_2px_rgba(15,23,42,.04)]">
+    <div className="flex items-center justify-between"><span className="text-[13px] text-slate-500">{label}</span><span className={`w-8 h-8 rounded-lg grid place-items-center ${tones[tone]}`}><Icon size={16} /></span></div>
+    <div className="text-[26px] font-semibold tracking-tight mt-1">{value}</div>
+    {pct != null && <>
+      <div className="flex items-center justify-between text-xs mt-1"><span className="text-slate-500">Target {target}</span>
+        <span className={`inline-flex items-center gap-0.5 font-medium ${hit ? "text-emerald-600" : "text-amber-600"}`}>{hit ? <TrendingUp size={12} /> : <TrendingDown size={12} />}{pct}%</span></div>
+      <div className="h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden"><div className={`h-full rounded-full ${hit ? "bg-emerald-500" : "bg-indigo-500"}`} style={{ width: Math.min(100, pct) + "%" }} /></div>
+    </>}
+    {target && pct == null && <div className="text-xs text-slate-500 mt-1">{target}</div>}
+  </div>;
+}
+const tip = { contentStyle: { borderRadius: 10, border: "1px solid #e2e8f0", fontSize: 12, boxShadow: "0 4px 12px rgba(0,0,0,.06)" } };
+
+/* ---------- Overview ---------- */
 function Overview({ d }: { d: Data }) {
   const t = d.totals;
+  const v = Object.fromEntries(d.vsTarget.map((x: any) => [x.metric, x]));
+  const icons: Record<string, any> = { "Identified people": Users, Registrations: UserPlus, "Unique visitors": Ticket, "Spend (₹)": Wallet };
+  const tones: Record<string, string> = { "Identified people": "sky", Registrations: "violet", "Unique visitors": "indigo", "Spend (₹)": "amber" };
+  const visitors = v["Unique visitors"];
   return <>
-    <div className="grid grid-cols-5 gap-4">
-      {d.vsTarget.map((x: any) => (
-        <Card key={x.metric}><div className="text-xs text-slate-500">{x.metric}</div>
-          <div className="text-2xl font-bold">{x.metric.includes("₹") ? inr(x.actual) : fmt(x.actual)}</div>
-          <div className="text-xs text-slate-500">target {x.metric.includes("₹") ? inr(x.target) : fmt(x.target)}</div>
-          <div className="h-1.5 bg-slate-100 rounded mt-2"><div className={`h-1.5 rounded ${x.pct_of_target >= 100 ? "bg-green-500" : "bg-indigo-500"}`} style={{ width: Math.min(100, x.pct_of_target) + "%" }} /></div>
-          <div className="text-xs mt-1">{x.pct_of_target}% of target</div></Card>))}
-      <Card><div className="text-xs text-slate-500">Cost per attendee</div><div className="text-2xl font-bold">{inr(d.rates.cost_per_attendee)}</div>
-        <div className="text-xs text-slate-500 mt-1">Sign-up → attend: {d.rates.registration_to_attendee}%</div>
-        <div className="text-xs text-slate-500">Person → sign-up: {d.rates.person_to_registration}%</div></Card>
+    <div className={`rounded-2xl p-5 text-white bg-gradient-to-r ${visitors.pct_of_target >= 100 ? "from-emerald-600 to-teal-600" : "from-indigo-600 to-violet-600"} flex items-center justify-between`}>
+      <div><div className="text-sm text-white/80">Headline</div>
+        <div className="text-lg font-semibold mt-0.5">{fmt(visitors.actual)} unique visitors — {visitors.pct_of_target}% of the {fmt(visitors.target)} target{visitors.gap > 0 ? `, ${fmt(visitors.gap)} short` : ", target reached"}.</div>
+        <div className="text-sm text-white/80 mt-1">Biggest leak: {fmt(t.no_shows)} registered people never showed up. Cost per attendee {inr(d.rates.cost_per_attendee)}.</div></div>
+      <ArrowUpRight className="opacity-40" size={40} />
     </div>
-    <div className="grid grid-cols-2 gap-6">
-      <Card title="Growth funnel (whole festival)">
-        <div className="space-y-2">{d.funnel.map((f: any, i: number) => {
+    <div className="grid grid-cols-2 xl:grid-cols-5 gap-4">
+      {d.vsTarget.map((x: any) => <Kpi key={x.metric} icon={icons[x.metric]} tone={tones[x.metric]} label={x.metric.replace(" (₹)", "")}
+        value={x.metric.includes("₹") ? inr(x.actual) : fmt(x.actual)} target={x.metric.includes("₹") ? inr(x.target) : fmt(x.target)} pct={x.pct_of_target} />)}
+      <Kpi icon={IndianRupee} tone="emerald" label="Cost per attendee" value={inr(d.rates.cost_per_attendee)} target={`${d.rates.registration_to_attendee}% of sign-ups attended`} />
+    </div>
+    <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
+      <Card title="Growth funnel" sub="Whole festival · each bar shows how many remain from the step before" className="xl:col-span-2">
+        <div className="space-y-3">{d.funnel.map((f: any, i: number) => {
           const prev = i ? d.funnel[i - 1].value : null;
-          return <div key={f.stage} className="flex items-center gap-3 text-sm">
-            <div className="w-44 text-slate-600">{f.stage}</div>
-            <div className="flex-1 bg-slate-100 rounded h-6 relative"><div className="bg-indigo-500 h-6 rounded" style={{ width: Math.max(2, (Math.log10(f.value + 1) / Math.log10(d.funnel[0].value + 1)) * 100) + "%" }} />
-              <span className="absolute left-2 top-0.5 text-white text-xs font-semibold">{fmt(f.value)}</span></div>
-            <div className="w-20 text-xs text-slate-500">{prev ? ((f.value / prev) * 100).toFixed(1) + "% kept" : ""}</div></div>; })}</div>
-        <p className="text-xs text-slate-500 mt-3">Bars on a log scale. Views/clicks are anonymous counts; from &quot;people&quot; onwards these are real identified external people. Attended = unique, admitted & verified. {fmt(t.walk_in_attendees)} attendees were walk-ins (no campaign); {fmt(t.denied_or_pending_scans)} gate scans were denied/pending/unverified and not counted.</p>
+          const w = Math.max(3, (Math.log10(f.value + 1) / Math.log10(d.funnel[0].value + 1)) * 100);
+          return <div key={f.stage}>
+            <div className="flex justify-between text-[13px] mb-1"><span className="text-slate-600">{f.stage}</span><span className="font-semibold">{fmt(f.value)}{prev ? <span className="text-slate-400 font-normal text-xs ml-2">{((f.value / prev) * 100).toFixed(0)}% kept</span> : null}</span></div>
+            <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style={{ width: w + "%" }} /></div>
+          </div>; })}</div>
+        <p className="text-[11px] text-slate-400 mt-4 leading-relaxed">Bars use a log scale. Views and clicks are anonymous counts; from “identified people” onward these are real external people. Attended = unique, admitted and verified. Includes {fmt(t.walk_in_attendees)} walk-ins; {fmt(t.denied_or_pending_scans)} denied/pending scans excluded.</p>
       </Card>
-      <Card title="Weekly trend (all campaigns)">
-        <ResponsiveContainer width="100%" height={260}><LineChart data={d.trendAll}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="week" fontSize={10} /><YAxis fontSize={10} /><Tooltip /><Legend />
-          <Line dataKey="people" stroke="#6366f1" name="New people" dot={false} /><Line dataKey="registrations" stroke="#10b981" name="Registrations" dot={false} /></LineChart></ResponsiveContainer>
+      <Card title="Weekly momentum" sub="New people and registrations per week, all campaigns" className="xl:col-span-3">
+        <ResponsiveContainer width="100%" height={290}><AreaChart data={d.trendAll} margin={{ left: -15, right: 5 }}>
+          <defs>{[["p", C.indigo], ["r", C.emerald]].map(([id, c]) => <linearGradient key={id} id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={c} stopOpacity={0.25} /><stop offset="100%" stopColor={c} stopOpacity={0} /></linearGradient>)}</defs>
+          <CartesianGrid stroke="#f1f5f9" vertical={false} /><XAxis dataKey="week" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(w) => new Date(w).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} /><YAxis fontSize={11} tickLine={false} axisLine={false} /><Tooltip {...tip} /><Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+          <Area dataKey="people" stroke={C.indigo} fill="url(#p)" strokeWidth={2} name="New people" /><Area dataKey="registrations" stroke={C.emerald} fill="url(#r)" strokeWidth={2} name="Registrations" /></AreaChart></ResponsiveContainer>
       </Card>
     </div>
-    <Card title="Attendees and cost per attendee by campaign">
-      <ResponsiveContainer width="100%" height={240}><BarChart data={d.campaigns}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="campaign_name" fontSize={11} /><YAxis yAxisId="a" fontSize={10} /><YAxis yAxisId="b" orientation="right" fontSize={10} /><Tooltip /><Legend />
-        <Bar yAxisId="a" dataKey="attendees" fill="#6366f1" name="Attendees" /><Bar yAxisId="b" dataKey="cost_per_attendee" fill="#f59e0b" name="₹ per attendee" /></BarChart></ResponsiveContainer>
+    <Card title="Attendees vs cost, by campaign" sub="Tall indigo + short amber = efficient. Short indigo + tall amber = expensive.">
+      <ResponsiveContainer width="100%" height={260}><BarChart data={d.campaigns} barGap={4} margin={{ left: -10 }}><CartesianGrid stroke="#f1f5f9" vertical={false} /><XAxis dataKey="campaign_name" fontSize={11} tickLine={false} axisLine={false} /><YAxis yAxisId="a" fontSize={11} tickLine={false} axisLine={false} /><YAxis yAxisId="b" orientation="right" fontSize={11} tickLine={false} axisLine={false} /><Tooltip {...tip} cursor={{ fill: "#f8fafc" }} /><Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+        <Bar yAxisId="a" dataKey="attendees" fill={C.indigo} name="Attendees" radius={[6, 6, 0, 0]} maxBarSize={36} /><Bar yAxisId="b" dataKey="cost_per_attendee" fill={C.amber} name="₹ per attendee" radius={[6, 6, 0, 0]} maxBarSize={36} /></BarChart></ResponsiveContainer>
     </Card>
-    <Card title="Recent changes"><ul className="text-xs text-slate-600 space-y-1">{d.changelog.length ? d.changelog.map((c: any, i: number) => <li key={i}>{new Date(c.at).toLocaleString()} — {c.what}</li>) : <li>No edits yet (showing the original dataset).</li>}</ul></Card>
+    <Card title="Activity log" sub="Every saved change">
+      <ul className="divide-y divide-slate-100 text-[13px]">{d.changelog.length ? d.changelog.slice(0, 8).map((c: any, i: number) => <li key={i} className="py-2 flex justify-between gap-4"><span className="text-slate-700">{c.what}</span><span className="text-slate-400 text-xs whitespace-nowrap">{new Date(c.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span></li>) : <li className="py-2 text-slate-400">No edits yet — showing the original dataset.</li>}</ul>
+    </Card>
   </>;
 }
 
+/* ---------- Campaigns ---------- */
 function Campaigns({ d, campaign, setCampaign, refresh }: { d: Data; campaign: string; setCampaign: (s: string) => void; refresh: () => void }) {
   const [adding, setAdding] = useState(false);
   const raw = (id: string) => d.campaignsRaw.find((c: any) => c.campaign_id === id);
   return <>
-    <Card title="Campaign scorecard">
-      <div className="overflow-x-auto"><table className="w-full text-sm">
-        <thead className="text-left text-xs text-slate-500 border-b"><tr>{["Campaign", "Owner", "Status", "Budget", "Spent", "Clicks", "People", "Sign-ups", "Attended", "Sign-up %", "Show-up %", "₹/sign-up", "₹/attendee", "Verdict"].map((h) => <th key={h} className="py-2 pr-3">{h}</th>)}</tr></thead>
+    <Card title="Campaign scorecard" sub="Click a row to open details and edit settings" pad={false}
+      action={<button className="btn btn-primary" onClick={() => setAdding(!adding)}><Plus size={15} />New campaign</button>}>
+      {adding && <div className="px-5 pb-4"><NewCampaign owners={d.owners} done={() => { setAdding(false); refresh(); }} /></div>}
+      <div className="overflow-x-auto"><table className="table">
+        <thead><tr>{["Campaign", "Owner", "Status", "Spent / budget", "People", "Sign-ups", "Attended", "Sign-up rate", "Show-up rate", "₹ / attendee", "Verdict"].map((h) => <th key={h}>{h}</th>)}</tr></thead>
         <tbody>{d.campaigns.map((c: any) => (
-          <tr key={c.campaign_id} className={`border-b hover:bg-slate-50 cursor-pointer ${campaign === c.campaign_id ? "bg-indigo-50" : ""}`} onClick={() => setCampaign(campaign === c.campaign_id ? "" : c.campaign_id)}>
-            <td className="py-2 pr-3 font-medium">{c.campaign_name}<div className="text-xs text-slate-400">{c.campaign_id} · {c.channel}</div></td>
-            <td className="pr-3">{c.owner_name ?? "—"}</td><td className="pr-3"><Badge v={c.status} /></td>
-            <td className="pr-3">{inr(c.budget_inr)}</td><td className="pr-3">{inr(c.spend)}<div className="text-xs text-slate-400">{c.budget_used}% used</div></td>
-            <td className="pr-3">{fmt(c.clicks)}</td><td className="pr-3">{fmt(c.people)}</td><td className="pr-3">{fmt(c.registrations)}</td><td className="pr-3 font-semibold">{fmt(c.attendees)}</td>
-            <td className="pr-3">{c.reg_rate}%</td><td className="pr-3">{c.showup_rate}%</td><td className="pr-3">{inr(c.cost_per_registration)}</td><td className="pr-3">{inr(c.cost_per_attendee)}</td>
+          <tr key={c.campaign_id} className={`cursor-pointer ${campaign === c.campaign_id ? "[&>td]:bg-indigo-50/60" : ""}`} onClick={() => setCampaign(campaign === c.campaign_id ? "" : c.campaign_id)}>
+            <td><div className="font-medium">{c.campaign_name}</div><div className="text-[11px] text-slate-400 capitalize">{c.channel.replace("_", " ")}</div></td>
+            <td className="text-slate-600">{c.owner_name ?? "—"}</td><td><Badge v={c.status} /></td>
+            <td><div>{inr(c.spend)}</div><div className="w-24 h-1 bg-slate-100 rounded-full mt-1"><div className="h-full bg-indigo-400 rounded-full" style={{ width: Math.min(100, c.budget_used) + "%" }} /></div></td>
+            <td>{fmt(c.people)}</td><td>{fmt(c.registrations)}</td><td className="font-semibold">{fmt(c.attendees)}</td>
+            <td>{c.reg_rate}%</td><td className={c.showup_rate < 60 ? "text-rose-600 font-medium" : ""}>{c.showup_rate}%</td><td className="font-medium">{inr(c.cost_per_attendee)}</td>
             <td><Badge v={c.verdict} /></td></tr>))}</tbody></table></div>
-      <div className="flex justify-between mt-3"><p className="text-xs text-slate-500">Click a row to see details and edit. Verdict rules: scale if ₹/attendee ≥20% below average; stop if ≥50% above; fix if ≥15% above or show-up 10 pts below average.</p>
-        <button className="text-sm bg-indigo-600 text-white rounded px-3 py-1" onClick={() => setAdding(!adding)}>+ New campaign</button></div>
-      {adding && <NewCampaign owners={d.owners} done={() => { setAdding(false); refresh(); }} />}
+      <p className="text-[11px] text-slate-400 px-5 py-3">Verdict rules: <b>scale</b> if ₹/attendee is ≥20% below average · <b>stop</b> if ≥50% above · <b>fix</b> if ≥15% above or show-up 10 pts below average · otherwise <b>watch</b>.</p>
     </Card>
     {campaign && (() => { const c = d.campaigns.find((x: any) => x.campaign_id === campaign); const r = raw(campaign); if (!c) return null; return (
-      <div className="grid grid-cols-3 gap-6">
-        <Card title={`${c.campaign_name} — edit`}>
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <Card title={`Edit · ${c.campaign_name}`} action={<button className="text-slate-400 hover:text-slate-600" onClick={() => setCampaign("")}><X size={16} /></button>}>
           <EditCampaign key={campaign + r.status + r.budget_inr} r={r} owners={d.owners} refresh={refresh} />
         </Card>
-        <Card title="Diagnosis" className="col-span-2">
-          <div className="text-sm space-y-1"><div><Badge v={c.verdict} /> {c.verdict_reason}</div><div><b>Weakest step:</b> {c.bottleneck}</div>
-            <div className="text-slate-500"><b>Audience:</b> {r.target_audience} · <b>Objective:</b> {r.objective}</div></div>
-          <ResponsiveContainer width="100%" height={200}><LineChart data={d.trend}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="week" fontSize={10} /><YAxis yAxisId="a" fontSize={10} /><YAxis yAxisId="b" orientation="right" fontSize={10} /><Tooltip /><Legend />
-            <Line yAxisId="b" dataKey="spend" stroke="#f59e0b" name="Spend ₹" dot={false} /><Line yAxisId="a" dataKey="people" stroke="#6366f1" name="New people" dot={false} /><Line yAxisId="a" dataKey="registrations" stroke="#10b981" name="Registrations" dot={false} /></LineChart></ResponsiveContainer>
+        <Card title="Diagnosis" sub={`${r.target_audience}`} className="xl:col-span-2">
+          <div className="grid grid-cols-3 gap-3 mb-4">
+            {[["Verdict", <Badge key="v" v={c.verdict} />], ["₹ / attendee", inr(c.cost_per_attendee)], ["Show-up rate", c.showup_rate + "%"]].map(([k, val]) =>
+              <div key={k as string} className="rounded-xl bg-slate-50 p-3"><div className="text-[11px] text-slate-500 uppercase tracking-wide">{k}</div><div className="font-semibold mt-1">{val}</div></div>)}
+          </div>
+          <p className="text-sm text-slate-700">{c.verdict_reason}</p>
+          <p className="text-sm text-slate-500 mt-1"><span className="font-medium text-slate-700">Weakest step:</span> {c.bottleneck}</p>
+          <ResponsiveContainer width="100%" height={200}><AreaChart data={d.trend} margin={{ left: -15, top: 15 }}><CartesianGrid stroke="#f1f5f9" vertical={false} /><XAxis dataKey="week" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(w) => new Date(w).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} /><YAxis fontSize={11} tickLine={false} axisLine={false} /><Tooltip {...tip} /><Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+            <Area dataKey="people" stroke={C.indigo} fill={C.indigo} fillOpacity={0.1} strokeWidth={2} name="New people" /><Area dataKey="registrations" stroke={C.emerald} fill={C.emerald} fillOpacity={0.1} strokeWidth={2} name="Registrations" /></AreaChart></ResponsiveContainer>
         </Card>
       </div>); })()}
   </>;
 }
 
+const Field = ({ label, children }: { label: string; children: React.ReactNode }) => <label className="block"><span className="block text-xs font-medium text-slate-600 mb-1">{label}</span>{children}</label>;
+
 function EditCampaign({ r, owners, refresh }: { r: any; owners: any[]; refresh: () => void }) {
   const [f, setF] = useState({ status: r.status, budget_inr: r.budget_inr, owner_name: r.owner_name ?? "", notes: r.notes ?? "" });
-  return <div className="space-y-2 text-sm">
-    <label className="block">Status <select className="border rounded w-full p-1" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>{["active", "paused", "stopped", "planned"].map((s) => <option key={s}>{s}</option>)}</select></label>
-    <label className="block">Budget ₹ <input type="number" className="border rounded w-full p-1" value={f.budget_inr} onChange={(e) => setF({ ...f, budget_inr: +e.target.value })} /></label>
-    <label className="block">Owner <select className="border rounded w-full p-1" value={f.owner_name} onChange={(e) => setF({ ...f, owner_name: e.target.value })}><option value="">—</option>{owners.map((o) => <option key={o.owner_id}>{o.owner_name}</option>)}</select></label>
-    <label className="block">Notes <textarea className="border rounded w-full p-1" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
-    <button className="bg-indigo-600 text-white rounded px-3 py-1" onClick={async () => { await mutate({ action: "updateCampaign", campaign_id: r.campaign_id, patch: f }); refresh(); }}>Save</button>
+  const [saved, setSaved] = useState(false);
+  return <div className="space-y-3">
+    <Field label="Status"><select className="input w-full" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>{["active", "paused", "stopped", "planned"].map((s) => <option key={s}>{s}</option>)}</select></Field>
+    <Field label="Budget (₹)"><input type="number" className="input w-full" value={f.budget_inr} onChange={(e) => setF({ ...f, budget_inr: +e.target.value })} /></Field>
+    <Field label="Owner"><select className="input w-full" value={f.owner_name} onChange={(e) => setF({ ...f, owner_name: e.target.value })}><option value="">Unassigned</option>{owners.map((o) => <option key={o.owner_id}>{o.owner_name}</option>)}</select></Field>
+    <Field label="Notes"><textarea rows={3} className="input w-full" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
+    <button className="btn btn-primary w-full" onClick={async () => { const j = await mutate({ action: "updateCampaign", campaign_id: r.campaign_id, patch: f }); if (j.ok) { setSaved(true); refresh(); } }}>{saved ? "Saved ✓" : "Save changes"}</button>
   </div>;
 }
 
 function NewCampaign({ owners, done }: { owners: any[]; done: () => void }) {
   const [f, setF] = useState({ campaign_name: "", channel: "", target_audience: "", objective: "", owner_name: "", budget_inr: 0, status: "planned" });
-  return <div className="grid grid-cols-4 gap-2 mt-3 text-sm">
-    {(["campaign_name", "channel", "target_audience", "objective"] as const).map((k) => <input key={k} placeholder={k.replace("_", " ")} className="border rounded p-1" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />)}
-    <select className="border rounded p-1" value={f.owner_name} onChange={(e) => setF({ ...f, owner_name: e.target.value })}><option value="">owner</option>{owners.map((o) => <option key={o.owner_id}>{o.owner_name}</option>)}</select>
-    <input type="number" placeholder="budget" className="border rounded p-1" value={f.budget_inr || ""} onChange={(e) => setF({ ...f, budget_inr: +e.target.value })} />
-    <button className="bg-indigo-600 text-white rounded px-3" onClick={async () => { const j = await mutate({ action: "createCampaign", campaign: f }); if (j.ok) done(); }}>Create</button>
+  return <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+    {([["campaign_name", "Campaign name"], ["channel", "Channel"], ["target_audience", "Target audience"], ["objective", "Objective"]] as const).map(([k, l]) => <Field key={k} label={l}><input className="input w-full" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Field>)}
+    <Field label="Owner"><select className="input w-full" value={f.owner_name} onChange={(e) => setF({ ...f, owner_name: e.target.value })}><option value="">Unassigned</option>{owners.map((o) => <option key={o.owner_id}>{o.owner_name}</option>)}</select></Field>
+    <Field label="Budget (₹)"><input type="number" className="input w-full" value={f.budget_inr || ""} onChange={(e) => setF({ ...f, budget_inr: +e.target.value })} /></Field>
+    <div className="flex items-end"><button className="btn btn-primary w-full" onClick={async () => { const j = await mutate({ action: "createCampaign", campaign: f }); if (j.ok) done(); }}>Create campaign</button></div>
   </div>;
 }
 
+/* ---------- Decide ---------- */
 function Decide({ d, budgets, setBudgets, refresh }: { d: Data; budgets: Record<string, number>; setBudgets: (b: Record<string, number>) => void; refresh: () => void }) {
   const [draft, setDraft] = useState<Record<string, number>>(budgets);
-  const now = d.projection.reduce((s: number, x: any) => s + x.attendees, 0);
-  const proj = d.projection.reduce((s: number, x: any) => s + x.projected_attendees, 0);
-  const spendNow = d.projection.reduce((s: number, x: any) => s + x.spend, 0);
-  const spendNew = d.projection.reduce((s: number, x: any) => s + x.new_budget, 0);
-  const groups = useMemo(() => ({ scale: d.campaigns.filter((c: any) => c.verdict === "scale"), fix: d.campaigns.filter((c: any) => c.verdict === "fix"), stop: d.campaigns.filter((c: any) => c.verdict === "stop"), watch: d.campaigns.filter((c: any) => c.verdict === "watch") }), [d]);
+  const sum = (k: string) => d.projection.reduce((s: number, x: any) => s + x[k], 0);
+  const now = sum("attendees"), proj = sum("projected_attendees");
+  const groups = useMemo(() => Object.fromEntries(["scale", "fix", "stop", "watch"].map((k) => [k, d.campaigns.filter((c: any) => c.verdict === k)])), [d]);
+  const meta: Record<string, { t: string; s: string; ring: string; dot: string }> = {
+    scale: { t: "Scale up", s: "Cheap and reliable — give them more budget", ring: "border-t-emerald-500", dot: "bg-emerald-500" },
+    fix: { t: "Fix", s: "Costly or leaky — improve before spending more", ring: "border-t-amber-500", dot: "bg-amber-500" },
+    stop: { t: "Stop or rework", s: "Far too expensive per attendee", ring: "border-t-rose-500", dot: "bg-rose-500" },
+    watch: { t: "Keep watching", s: "Around average — no change yet", ring: "border-t-slate-400", dot: "bg-slate-400" },
+  };
   return <>
-    <div className="grid grid-cols-4 gap-4">{(["scale", "fix", "stop", "watch"] as const).map((k) => (
-      <Card key={k} title={{ scale: "Scale up ✅", fix: "Fix 🔧", stop: "Stop / rework ⛔", watch: "Keep watching 👀" }[k]}>
-        {groups[k].length ? groups[k].map((c: any) => <div key={c.campaign_id} className="text-sm mb-2"><b>{c.campaign_name}</b><div className="text-xs text-slate-500">{c.verdict_reason}</div>
-          <button className="text-xs text-indigo-600 underline" onClick={async () => { await mutate({ action: "createTask", task: { title: `${k === "scale" ? "Scale" : k === "fix" ? "Fix" : k === "stop" ? "Pause/rework" : "Monitor"} ${c.campaign_name}`, campaign_id: c.campaign_id, owner_name: c.owner_name, priority: k === "watch" ? "low" : "high", reason: c.verdict_reason } }); refresh(); }}>+ make task</button></div>) : <div className="text-xs text-slate-400">None</div>}
-      </Card>))}</div>
-    <Card title="What-if budget planner">
-      <p className="text-xs text-slate-500 mb-3">Type a new total spend for any campaign. <b>Assumption (not evidence):</b> each campaign keeps its past cost per attendee, but every doubling of spend is ~30% less efficient (audiences get tired). Ignores venue capacity.</p>
-      <table className="w-full text-sm"><thead className="text-xs text-slate-500 text-left border-b"><tr><th>Campaign</th><th>Spent</th><th>Attendees</th><th>New spend ₹</th><th>Projected attendees</th><th>Change</th></tr></thead>
-        <tbody>{d.projection.map((p: any) => <tr key={p.campaign_id} className="border-b"><td className="py-1">{p.campaign_name}</td><td>{inr(p.spend)}</td><td>{fmt(p.attendees)}</td>
-          <td><input type="number" className="border rounded p-1 w-28" value={draft[p.campaign_id] ?? p.spend} onChange={(e) => setDraft({ ...draft, [p.campaign_id]: +e.target.value })} /></td>
-          <td>{fmt(p.projected_attendees)}</td><td className={p.projected_attendees - p.attendees >= 0 ? "text-green-700" : "text-red-700"}>{p.projected_attendees - p.attendees >= 0 ? "+" : ""}{p.projected_attendees - p.attendees}</td></tr>)}</tbody>
-        <tfoot className="font-semibold"><tr><td className="py-2">Total</td><td>{inr(spendNow)}</td><td>{fmt(now)}</td><td>{inr(spendNew)}</td><td>{fmt(proj)}</td><td>{proj - now >= 0 ? "+" : ""}{proj - now}</td></tr></tfoot></table>
-      <div className="flex gap-2 mt-3"><button className="bg-indigo-600 text-white rounded px-3 py-1 text-sm" onClick={() => setBudgets(draft)}>Calculate</button>
-        <button className="border rounded px-3 py-1 text-sm" onClick={() => { setDraft({}); setBudgets({}); }}>Clear</button></div>
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">{Object.keys(meta).map((k) => (
+      <div key={k} className={`bg-white rounded-2xl border border-slate-200/80 border-t-4 ${meta[k].ring} p-4`}>
+        <div className="flex items-center gap-2"><span className={`w-2 h-2 rounded-full ${meta[k].dot}`} /><h3 className="font-semibold">{meta[k].t}</h3><span className="ml-auto text-xs text-slate-400">{groups[k].length}</span></div>
+        <p className="text-xs text-slate-500 mt-0.5 mb-3">{meta[k].s}</p>
+        <div className="space-y-2">{groups[k].length ? groups[k].map((c: any) => <div key={c.campaign_id} className="rounded-xl bg-slate-50 p-3">
+          <div className="flex justify-between"><span className="text-sm font-medium">{c.campaign_name}</span><span className="text-sm font-semibold">{inr(c.cost_per_attendee)}</span></div>
+          <p className="text-[11.5px] text-slate-500 mt-1 leading-snug">{c.verdict_reason}</p>
+          <button className="link mt-1.5 inline-flex items-center gap-1" onClick={async () => { await mutate({ action: "createTask", task: { title: `${meta[k].t}: ${c.campaign_name}`, campaign_id: c.campaign_id, owner_name: c.owner_name, priority: k === "watch" ? "low" : "high", due_date: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), reason: c.verdict_reason } }); refresh(); }}><Plus size={12} />Create task</button>
+        </div>) : <div className="text-xs text-slate-400 py-2">None right now</div>}</div>
+      </div>))}</div>
+    <Card title="What-if budget planner" sub="Change any campaign's total spend to see projected attendees" pad={false}
+      action={<div className="flex gap-2"><button className="btn btn-ghost" onClick={() => { setDraft({}); setBudgets({}); }}>Clear</button><button className="btn btn-primary" onClick={() => setBudgets(draft)}>Calculate</button></div>}>
+      <div className="mx-5 mb-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs px-3 py-2"><b>Model assumption, not evidence:</b> each campaign keeps its past cost per attendee, but every doubling of spend is ~30% less efficient. Venue capacity is not modelled.</div>
+      <table className="table"><thead><tr><th>Campaign</th><th>Spent</th><th>Attendees</th><th>New spend (₹)</th><th>Projected</th><th>Change</th></tr></thead>
+        <tbody>{d.projection.map((p: any) => { const diff = p.projected_attendees - p.attendees; return <tr key={p.campaign_id}><td className="font-medium">{p.campaign_name}</td><td>{inr(p.spend)}</td><td>{fmt(p.attendees)}</td>
+          <td><input type="number" className="input w-32" value={draft[p.campaign_id] ?? p.spend} onChange={(e) => setDraft({ ...draft, [p.campaign_id]: +e.target.value })} /></td>
+          <td className="font-semibold">{fmt(p.projected_attendees)}</td><td className={diff > 0 ? "text-emerald-600 font-medium" : diff < 0 ? "text-rose-600 font-medium" : "text-slate-400"}>{diff > 0 ? "+" : ""}{diff}</td></tr>; })}</tbody>
+        <tfoot><tr><td>Total</td><td>{inr(sum("spend"))}</td><td>{fmt(now)}</td><td>{inr(sum("new_budget"))}</td><td>{fmt(proj)}</td><td className={proj - now >= 0 ? "text-emerald-600" : "text-rose-600"}>{proj - now >= 0 ? "+" : ""}{proj - now}</td></tr></tfoot></table>
     </Card>
   </>;
 }
 
+/* ---------- Tasks ---------- */
 function Tasks({ d, refresh }: { d: Data; refresh: () => void }) {
   const [f, setF] = useState({ title: "", campaign_id: "", owner_name: "", due_date: "", priority: "medium" });
   const name = (id: string) => d.campaignsRaw.find((c: any) => c.campaign_id === id)?.campaign_name ?? "—";
   const today = new Date().toISOString().slice(0, 10);
-  return <Card title="Tasks & action items">
-    <div className="grid grid-cols-6 gap-2 mb-4 text-sm">
-      <input className="border rounded p-1 col-span-2" placeholder="New task…" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
-      <select className="border rounded p-1" value={f.campaign_id} onChange={(e) => setF({ ...f, campaign_id: e.target.value })}><option value="">campaign</option>{d.campaignsRaw.map((c: any) => <option key={c.campaign_id} value={c.campaign_id}>{c.campaign_name}</option>)}</select>
-      <select className="border rounded p-1" value={f.owner_name} onChange={(e) => setF({ ...f, owner_name: e.target.value })}><option value="">owner</option>{d.owners.map((o: any) => <option key={o.owner_id}>{o.owner_name}</option>)}</select>
-      <input type="date" className="border rounded p-1" value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} />
-      <button className="bg-indigo-600 text-white rounded" onClick={async () => { const j = await mutate({ action: "createTask", task: f }); if (j.ok) { setF({ ...f, title: "" }); refresh(); } }}>Add</button>
-    </div>
-    <table className="w-full text-sm"><thead className="text-xs text-slate-500 text-left border-b"><tr><th>ID</th><th>Task</th><th>Campaign</th><th>Owner</th><th>Due</th><th>Priority</th><th>Status</th><th>Source</th><th></th></tr></thead>
-      <tbody>{d.tasks.map((t: any) => <tr key={t.task_id} className="border-b align-top">
-        <td className="py-2 text-xs text-slate-400">{t.task_id}</td><td className="pr-2">{t.title}{t.reason && <div className="text-xs text-slate-500">{t.reason}</div>}</td><td>{t.campaign_id ? name(t.campaign_id) : "—"}</td>
-        <td><select className="border rounded text-xs" value={t.owner_name} onChange={async (e) => { await mutate({ action: "updateTask", task_id: t.task_id, patch: { owner_name: e.target.value } }); refresh(); }}><option>Unassigned</option>{d.owners.map((o: any) => <option key={o.owner_id}>{o.owner_name}</option>)}</select></td>
-        <td className={t.due_date && t.due_date < today && t.status !== "done" ? "text-red-600" : ""}><input type="date" className="text-xs" value={t.due_date} onChange={async (e) => { await mutate({ action: "updateTask", task_id: t.task_id, patch: { due_date: e.target.value } }); refresh(); }} /></td>
-        <td><Badge v={t.priority} /></td>
-        <td><select className="border rounded text-xs" value={t.status} onChange={async (e) => { await mutate({ action: "updateTask", task_id: t.task_id, patch: { status: e.target.value } }); refresh(); }}>{["todo", "in_progress", "done"].map((s) => <option key={s}>{s}</option>)}</select></td>
-        <td><Badge v={t.source} /></td>
-        <td><button className="text-xs text-red-600" onClick={async () => { if (confirm("Delete task?")) { await mutate({ action: "deleteTask", task_id: t.task_id }); refresh(); } }}>✕</button></td></tr>)}</tbody></table>
-  </Card>;
+  const counts = ["todo", "in_progress", "done"].map((s) => d.tasks.filter((t: any) => t.status === s).length);
+  const upd = async (id: string, patch: object) => { await mutate({ action: "updateTask", task_id: id, patch }); refresh(); };
+  return <>
+    <div className="grid grid-cols-3 gap-4">{[["To do", counts[0], "slate"], ["In progress", counts[1], "sky"], ["Done", counts[2], "emerald"]].map(([l, n]) =>
+      <div key={l as string} className="bg-white rounded-2xl border border-slate-200/80 p-4"><div className="text-[13px] text-slate-500">{l}</div><div className="text-2xl font-semibold">{n}</div></div>)}</div>
+    <Card title="New task">
+      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+        <div className="lg:col-span-2"><Field label="Task"><input className="input w-full" placeholder="What needs to happen?" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field></div>
+        <Field label="Campaign"><select className="input w-full" value={f.campaign_id} onChange={(e) => setF({ ...f, campaign_id: e.target.value })}><option value="">None</option>{d.campaignsRaw.map((c: any) => <option key={c.campaign_id} value={c.campaign_id}>{c.campaign_name}</option>)}</select></Field>
+        <Field label="Owner"><select className="input w-full" value={f.owner_name} onChange={(e) => setF({ ...f, owner_name: e.target.value })}><option value="">Unassigned</option>{d.owners.map((o: any) => <option key={o.owner_id}>{o.owner_name}</option>)}</select></Field>
+        <Field label="Due date"><input type="date" className="input w-full" value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} /></Field>
+        <button className="btn btn-primary" onClick={async () => { const j = await mutate({ action: "createTask", task: f }); if (j.ok) { setF({ ...f, title: "" }); refresh(); } }}><Plus size={15} />Add task</button>
+      </div>
+    </Card>
+    <Card title="All tasks" pad={false}>
+      <table className="table"><thead><tr><th>Task</th><th>Campaign</th><th>Owner</th><th>Due</th><th>Priority</th><th>Status</th><th>Source</th><th></th></tr></thead>
+        <tbody>{d.tasks.map((t: any) => <tr key={t.task_id}>
+          <td className="max-w-md"><div className={`font-medium ${t.status === "done" ? "line-through text-slate-400" : ""}`}>{t.title}</div>{t.reason && <div className="text-[11.5px] text-slate-500 mt-0.5">{t.reason}</div>}</td>
+          <td className="text-slate-600">{t.campaign_id ? name(t.campaign_id) : "—"}</td>
+          <td><select className="input py-1" value={t.owner_name} onChange={(e) => upd(t.task_id, { owner_name: e.target.value })}><option>Unassigned</option>{d.owners.map((o: any) => <option key={o.owner_id}>{o.owner_name}</option>)}</select></td>
+          <td><input type="date" className={`input py-1 ${t.due_date && t.due_date < today && t.status !== "done" ? "text-rose-600 border-rose-300" : ""}`} value={t.due_date} onChange={(e) => upd(t.task_id, { due_date: e.target.value })} /></td>
+          <td><Badge v={t.priority} /></td>
+          <td><select className="input py-1" value={t.status} onChange={(e) => upd(t.task_id, { status: e.target.value })}><option value="todo">To do</option><option value="in_progress">In progress</option><option value="done">Done</option></select></td>
+          <td><Badge v={t.source} /></td>
+          <td><button className="text-slate-400 hover:text-rose-600" title="Delete" onClick={async () => { if (confirm("Delete this task?")) { await mutate({ action: "deleteTask", task_id: t.task_id }); refresh(); } }}><Trash2 size={15} /></button></td></tr>)}</tbody></table>
+    </Card>
+  </>;
 }
 
+/* ---------- Data ---------- */
 function DataTab({ d, campaign, setCampaign, refresh }: { d: Data; campaign: string; setCampaign: (s: string) => void; refresh: () => void }) {
   const blank = { activity_date: new Date().toISOString().slice(0, 10), impressions: 0, clicks: 0, reported_reach: 0, landing_page_sessions: 0, registration_starts: 0, marketing_spend_inr: 0 };
   const [row, setRow] = useState<any>(blank);
   const [tg, setTg] = useState<any>({ ...d.target, target_version: "" });
-  const cols = ["impressions", "clicks", "reported_reach", "landing_page_sessions", "registration_starts", "marketing_spend_inr"];
+  const cols: [string, string][] = [["impressions", "Impressions"], ["clicks", "Clicks"], ["reported_reach", "Reach"], ["landing_page_sessions", "Sessions"], ["registration_starts", "Reg. starts"], ["marketing_spend_inr", "Spend ₹"]];
   return <>
-    <Card title="Targets">
-      <div className="grid grid-cols-6 gap-2 text-sm items-end">
-        {["identified_external_people_goal", "registration_goal", "unique_external_visitors_goal", "marketing_budget_inr"].map((k) => <label key={k} className="text-xs">{k.replaceAll("_", " ")}<input type="number" className="border rounded p-1 w-full text-sm" value={tg[k]} onChange={(e) => setTg({ ...tg, [k]: +e.target.value })} /></label>)}
-        <label className="text-xs">version name<input className="border rounded p-1 w-full text-sm" value={tg.target_version} onChange={(e) => setTg({ ...tg, target_version: e.target.value })} /></label>
-        <button className="bg-indigo-600 text-white rounded p-1" onClick={async () => { await mutate({ action: "setTarget", target: tg }); refresh(); }}>Save new target</button>
+    <Card title="Targets" sub={`History: ${d.targets.map((t: any) => `${t.target_version} (${t.effective_at.slice(0, 10)}) → ${t.unique_external_visitors_goal} visitors`).join("  ·  ")}`}>
+      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+        {[["identified_external_people_goal", "People goal"], ["registration_goal", "Registration goal"], ["unique_external_visitors_goal", "Visitor goal"], ["marketing_budget_inr", "Budget ₹"]].map(([k, l]) => <Field key={k} label={l}><input type="number" className="input w-full" value={tg[k]} onChange={(e) => setTg({ ...tg, [k]: +e.target.value })} /></Field>)}
+        <Field label="Version name"><input className="input w-full" placeholder="e.g. Stretch plan" value={tg.target_version} onChange={(e) => setTg({ ...tg, target_version: e.target.value })} /></Field>
+        <button className="btn btn-primary" onClick={async () => { await mutate({ action: "setTarget", target: tg }); refresh(); }}>Save new target</button>
       </div>
-      <div className="text-xs text-slate-500 mt-2">History: {d.targets.map((t: any) => `${t.target_version} (${t.effective_at.slice(0, 10)}): ${t.unique_external_visitors_goal} visitors`).join(" → ")}</div>
     </Card>
-    <Card title="Daily campaign data (edit to test — every chart and the AI update)">
-      <select className="border rounded p-1 text-sm mb-3" value={campaign} onChange={(e) => setCampaign(e.target.value)}><option value="">Pick a campaign…</option>{d.campaignsRaw.map((c: any) => <option key={c.campaign_id} value={c.campaign_id}>{c.campaign_name}</option>)}</select>
-      {campaign && <>
-        <div className="grid grid-cols-8 gap-2 text-xs items-end mb-3">
-          <label>date<input type="date" className="border rounded p-1 w-full" value={row.activity_date} onChange={(e) => setRow({ ...row, activity_date: e.target.value })} /></label>
-          {cols.map((k) => <label key={k}>{k.replaceAll("_", " ")}<input type="number" className="border rounded p-1 w-full" value={row[k]} onChange={(e) => setRow({ ...row, [k]: +e.target.value })} /></label>)}
-          <button className="bg-indigo-600 text-white rounded p-1" onClick={async () => { await mutate({ action: "upsertDaily", row: { ...row, campaign_id: campaign } }); setRow(blank); refresh(); }}>{row.activity_id ? "Save edit" : "Add day"}</button>
+    <Card title="Daily campaign data" sub="Edit to test — every chart, verdict and the AI analyst update immediately"
+      action={<select className="input" value={campaign} onChange={(e) => setCampaign(e.target.value)}><option value="">Choose a campaign…</option>{d.campaignsRaw.map((c: any) => <option key={c.campaign_id} value={c.campaign_id}>{c.campaign_name}</option>)}</select>} pad={false}>
+      {!campaign ? <div className="px-5 pb-8 pt-2 text-sm text-slate-400">Pick a campaign to view and edit its daily numbers.</div> : <>
+        <div className="grid grid-cols-2 lg:grid-cols-8 gap-3 items-end px-5 pb-4">
+          <Field label="Date"><input type="date" className="input w-full" value={row.activity_date} onChange={(e) => setRow({ ...row, activity_date: e.target.value })} /></Field>
+          {cols.map(([k, l]) => <Field key={k} label={l}><input type="number" className="input w-full" value={row[k]} onChange={(e) => setRow({ ...row, [k]: +e.target.value })} /></Field>)}
+          <button className="btn btn-primary" onClick={async () => { await mutate({ action: "upsertDaily", row: { ...row, campaign_id: campaign } }); setRow(blank); refresh(); }}>{row.activity_id ? "Save edit" : <><Plus size={15} />Add day</>}</button>
         </div>
-        <div className="max-h-96 overflow-y-auto"><table className="w-full text-xs"><thead className="sticky top-0 bg-white text-left border-b"><tr><th>Date</th>{cols.map((c) => <th key={c}>{c.replaceAll("_", " ")}</th>)}<th></th></tr></thead>
-          <tbody>{d.daily.map((x: any) => <tr key={x.activity_id} className="border-b hover:bg-slate-50"><td className="py-1">{x.activity_date}</td>{cols.map((c) => <td key={c}>{fmt(x[c])}</td>)}
-            <td><button className="text-indigo-600 mr-2" onClick={() => setRow(x)}>edit</button><button className="text-red-600" onClick={async () => { await mutate({ action: "deleteDaily", activity_id: x.activity_id }); refresh(); }}>✕</button></td></tr>)}</tbody></table></div>
+        <div className="max-h-[480px] overflow-y-auto border-t border-slate-100"><table className="table"><thead className="sticky top-0"><tr><th>Date</th>{cols.map(([, l]) => <th key={l}>{l}</th>)}<th></th></tr></thead>
+          <tbody>{d.daily.map((x: any) => <tr key={x.activity_id}><td className="font-medium">{x.activity_date}</td>{cols.map(([c]) => <td key={c}>{fmt(x[c])}</td>)}
+            <td className="whitespace-nowrap"><button className="text-slate-400 hover:text-indigo-600 mr-3" title="Edit" onClick={() => setRow(x)}><Pencil size={14} /></button><button className="text-slate-400 hover:text-rose-600" title="Delete" onClick={async () => { await mutate({ action: "deleteDaily", activity_id: x.activity_id }); refresh(); }}><Trash2 size={14} /></button></td></tr>)}</tbody></table></div>
       </>}
     </Card>
   </>;
